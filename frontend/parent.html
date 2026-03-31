@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Кабинет родителя</title>
+<link rel="stylesheet" href="/css/style.css">
+<style>
+.subject-card{background:var(--card);border-radius:12px;padding:14px 18px;margin-bottom:12px;border:1px solid var(--border);}
+.subject-header{display:flex;align-items:center;gap:12px;margin-bottom:10px;}
+.subject-name{font-size:15px;font-weight:700;}
+.grades-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px;}
+.grade-item{display:flex;flex-direction:column;align-items:center;gap:2px;}
+.grade-date{font-size:10px;color:var(--text-muted);white-space:nowrap;}
+.finals-table{width:100%;border-collapse:collapse;}
+.finals-table th{background:var(--table-head);padding:10px 14px;font-size:12px;font-weight:700;text-align:center;}
+.finals-table th:first-child{text-align:left;}
+.finals-table td{padding:10px 14px;border-bottom:1px solid var(--border);font-size:14px;text-align:center;}
+.finals-table td:first-child{text-align:left;font-weight:600;}
+.finals-table tr:last-child td{border-bottom:none;}
+.finals-q-badge{display:inline-flex;width:32px;height:32px;border-radius:8px;align-items:center;justify-content:center;font-size:15px;font-weight:800;}
+.fq5{background:#d1fae5;color:#065f46;}.fq4{background:#dbeafe;color:#1e40af;}.fq3{background:#fef3c7;color:#92400e;}.fq2{background:#fee2e2;color:#991b1b;}
+.child-q-tabs{display:flex;gap:5px;margin:10px 0;flex-wrap:wrap;}
+.child-q-tab{padding:5px 13px;border-radius:6px;font-size:12.5px;font-weight:700;cursor:pointer;border:2px solid var(--border);background:var(--card);color:var(--text-muted);}
+.child-q-tab.active{background:var(--primary);color:#fff;border-color:var(--primary);}
+</style>
+</head>
+<body>
+<div class="dashboard">
+<aside class="sidebar" id="sidebar" style="background:#0c1a2e;">
+  <div class="sidebar-logo">
+    <div class="logo-icon" style="background:#0891b2;">👨‍👩‍👧</div>
+    <span class="sidebar-logo-text">Школьный портал</span>
+    <button class="toggle-btn" onclick="toggleSB()">◀</button>
+  </div>
+  <div class="sidebar-user">
+    <div class="user-name" id="sbName">...</div>
+    <div class="user-role" style="color:#67e8f9;">Родитель</div>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-section">
+      <div class="nav-section-title">Главное</div>
+      <button class="nav-item active" data-p="dashboard" onclick="go('dashboard')"><span class="nav-icon">🏠</span><span class="nav-label">Главная</span></button>
+    </div>
+    <div class="nav-section">
+      <div class="nav-section-title">Мои дети</div>
+      <button class="nav-item" data-p="grades" onclick="go('grades')"><span class="nav-icon">📊</span><span class="nav-label">Оценки</span></button>
+      <button class="nav-item" data-p="finals" onclick="go('finals')"><span class="nav-icon">🏆</span><span class="nav-label">Итоговые оценки</span></button>
+      <button class="nav-item" data-p="schedule" onclick="go('schedule')"><span class="nav-icon">📅</span><span class="nav-label">Расписание</span></button>
+      <button class="nav-item" data-p="homework" onclick="go('homework')"><span class="nav-icon">📚</span><span class="nav-label">Задания</span></button>
+      <button class="nav-item" data-p="calendar" onclick="go('calendar')"><span class="nav-icon">🗓️</span><span class="nav-label">Календарь</span></button>
+    </div>
+  </nav>
+  <div class="sidebar-footer">
+    <button class="nav-item" data-p="profile" onclick="go('profile')"><span class="nav-icon">👤</span><span class="nav-label">Профиль</span></button>
+    <button class="nav-item" onclick="logout()"><span class="nav-icon">🚪</span><span class="nav-label">Выйти</span></button>
+  </div>
+</aside>
+<main class="main-content" id="main">
+  <header class="topbar">
+    <div class="topbar-title" id="pageTitle">Главная</div>
+    <div class="topbar-actions">
+      <span id="topDate" style="font-size:12.5px;color:var(--text-muted);"></span>
+      <button class="theme-toggle" id="themeBtn" onclick="toggleTheme()">🌙</button>
+    </div>
+  </header>
+  <div class="page-content">
+
+    <!-- DASHBOARD -->
+    <div id="page-dashboard" class="page active">
+      <div id="childCards" class="grid-2"><div class="loading"><div class="spinner"></div></div></div>
+    </div>
+
+    <!-- GRADES -->
+    <div id="page-grades" class="page">
+      <div class="section-header">
+        <div class="section-title">Оценки</div>
+        <div class="tab-bar" id="gradeTabs" style="margin:0;"></div>
+      </div>
+      <div class="child-q-tabs" id="gradeQTabs">
+        <button class="child-q-tab active" data-q="Q1" onclick="switchChildQ('Q1')">I четв.</button>
+        <button class="child-q-tab" data-q="Q2" onclick="switchChildQ('Q2')">II четв.</button>
+        <button class="child-q-tab" data-q="Q3" onclick="switchChildQ('Q3')">III четв.</button>
+        <button class="child-q-tab" data-q="Q4" onclick="switchChildQ('Q4')">IV четв.</button>
+      </div>
+      <div id="gradesContent"><div class="loading"><div class="spinner"></div></div></div>
+    </div>
+
+    <!-- FINALS -->
+    <div id="page-finals" class="page">
+      <div class="section-header">
+        <div class="section-title">🏆 Итоговые оценки</div>
+        <div class="tab-bar" id="finalsTabs" style="margin:0;"></div>
+      </div>
+      <div id="finalsContent"><div class="loading"><div class="spinner"></div></div></div>
+    </div>
+
+    <!-- SCHEDULE -->
+    <div id="page-schedule" class="page">
+      <div class="section-header"><div class="section-title">Расписание</div></div>
+      <div class="tab-bar" id="scheduleTabs"></div>
+      <div id="scheduleContent"><div class="loading"><div class="spinner"></div></div></div>
+    </div>
+
+    <!-- HOMEWORK -->
+    <div id="page-homework" class="page">
+      <div class="section-header"><div class="section-title">Домашние задания</div></div>
+      <div class="tab-bar" id="hwTabs"></div>
+      <div id="hwContent"><div class="loading"><div class="spinner"></div></div></div>
+    </div>
+
+    <!-- CALENDAR -->
+    <div id="page-calendar" class="page">
+      <div class="section-header"><div class="section-title">Календарь</div></div>
+      <div class="tab-bar" id="calTabs"></div>
+      <div class="calendar-nav" style="margin-top:8px;">
+        <button class="btn btn-secondary btn-sm" onclick="changeWeek(-1)">◀ Пред.</button>
+        <div class="week-label" id="weekLabel"></div>
+        <button class="btn btn-secondary btn-sm" onclick="changeWeek(1)">След. ▶</button>
+        <button class="btn btn-primary btn-sm" onclick="goToday()">Сегодня</button>
+      </div>
+      <div id="calContent"><div class="loading"><div class="spinner"></div></div></div>
+    </div>
+
+    <!-- PROFILE -->
+    <div id="page-profile" class="page">
+      <div id="profileContent"><div class="loading"><div class="spinner"></div></div></div>
+    </div>
+  </div>
+</main>
+</div>
+<div class="toast-container" id="toastEl"></div>
+<script>
+// ── THEME ─────────────────────────────────────────────────────
+function initTheme(){const t=localStorage.getItem('theme')||'light';document.documentElement.setAttribute('data-theme',t);updateThIcon(t);}
+function toggleTheme(){const c=document.documentElement.getAttribute('data-theme')||'light';const n=c==='dark'?'light':'dark';document.documentElement.setAttribute('data-theme',n);localStorage.setItem('theme',n);updateThIcon(n);}
+function updateThIcon(t){const b=document.getElementById('themeBtn');if(b)b.textContent=t==='dark'?'☀️':'🌙';}
+initTheme();
+
+const T=()=>localStorage.getItem('token');
+const API=async(u,o={})=>{const r=await fetch(u,{...o,headers:{'Authorization':'Bearer '+T(),'Content-Type':'application/json',...(o.headers||{})}});const d=await r.json();if(!r.ok)throw new Error(d.error||'Ошибка');return d;};
+
+let me=null, children=[], currentWeekDate=new Date();
+let selGradeChild=null, selFinalsChild=null, selScheduleChild=null, selHWChild=null, selCalChild=null;
+let currentChildQ='Q1';
+
+const DAYS=['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];
+const DNAMES={monday:'Понедельник',tuesday:'Вторник',wednesday:'Среда',thursday:'Четверг',friday:'Пятница',saturday:'Суббота',sunday:'Воскресенье'};
+const todayKey=DAYS[new Date().getDay()];
+const QRANGES={Q1:{s:'2024-09-01',e:'2024-10-31'},Q2:{s:'2024-11-01',e:'2024-12-31'},Q3:{s:'2025-01-09',e:'2025-03-23'},Q4:{s:'2025-04-01',e:'2025-05-31'}};
+const TITLES={dashboard:'Главная',grades:'Оценки',finals:'Итоговые оценки',schedule:'Расписание',homework:'Задания',calendar:'Календарь',profile:'Профиль'};
+
+function logout(){fetch('/api/auth/logout',{method:'POST'}).finally(()=>{localStorage.clear();window.location.href='/';});}
+function toggleSB(){document.getElementById('sidebar').classList.toggle('collapsed');document.getElementById('main').classList.toggle('expanded');}
+function toast(m,t='info'){const e=document.createElement('div');e.className='toast '+t;e.textContent=m;document.getElementById('toastEl').appendChild(e);setTimeout(()=>e.remove(),3000);}
+
+function go(p){
+  document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.nav-item[data-p]').forEach(x=>x.classList.remove('active'));
+  document.getElementById('page-'+p).classList.add('active');
+  const b=document.querySelector(`[data-p="${p}"]`);if(b)b.classList.add('active');
+  document.getElementById('pageTitle').textContent=TITLES[p]||p;
+  if(p==='grades'){renderChildTabs('gradeTabs',()=>selGradeChild,id=>{selGradeChild=id;},loadGrades);loadGrades();}
+  if(p==='finals'){renderChildTabs('finalsTabs',()=>selFinalsChild,id=>{selFinalsChild=id;},loadFinals);loadFinals();}
+  if(p==='schedule'){renderChildTabs('scheduleTabs',()=>selScheduleChild,id=>{selScheduleChild=id;},loadParentSchedule);loadParentSchedule();}
+  if(p==='homework'){renderChildTabs('hwTabs',()=>selHWChild,id=>{selHWChild=id;},loadParentHW);loadParentHW();}
+  if(p==='calendar'){renderChildTabs('calTabs',()=>selCalChild,id=>{selCalChild=id;},loadCalendar);loadCalendar();}
+  if(p==='profile')loadProfile();
+}
+
+function renderChildTabs(containerId, getSelected, setSelected, loader){
+  const el=document.getElementById(containerId);
+  if(!el||!children.length){if(el)el.innerHTML='';return;}
+  if(!getSelected())setSelected(children[0].id);
+  el.innerHTML=children.map(c=>`
+    <button class="tab-btn${getSelected()===c.id?' active':''}" onclick="selectChildFor('${containerId}',${c.id})">
+      ${c.full_name.split(' ')[0]} (${c.class_name})
+    </button>`).join('');
+}
+
+const tabLoaders={
+  gradeTabs:{get:()=>selGradeChild,set:id=>{selGradeChild=id;},load:()=>loadGrades()},
+  finalsTabs:{get:()=>selFinalsChild,set:id=>{selFinalsChild=id;},load:()=>loadFinals()},
+  scheduleTabs:{get:()=>selScheduleChild,set:id=>{selScheduleChild=id;},load:()=>loadParentSchedule()},
+  hwTabs:{get:()=>selHWChild,set:id=>{selHWChild=id;},load:()=>loadParentHW()},
+  calTabs:{get:()=>selCalChild,set:id=>{selCalChild=id;},load:()=>loadCalendar()},
+};
+
+function selectChildFor(tabId, id){
+  const tl=tabLoaders[tabId];if(!tl)return;
+  tl.set(id);
+  document.querySelectorAll(`#${tabId} .tab-btn`).forEach((b,i)=>b.classList.toggle('active',children[i]?.id===id));
+  tl.load();
+}
+
+async function init(){
+  if(!T()){window.location.href='/';return;}
+  try{
+    me=await API('/api/auth/me');
+    if(me.role!=='parent'){window.location.href='/';return;}
+    document.getElementById('sbName').textContent=me.profile.full_name.split(' ').slice(0,2).join(' ');
+    document.getElementById('topDate').textContent=new Date().toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'});
+    children=await API('/api/parent/children');
+    if(children.length){
+      selGradeChild=children[0].id; selFinalsChild=children[0].id;
+      selScheduleChild=children[0].id; selHWChild=children[0].id; selCalChild=children[0].id;
+    }
+    loadDashboard();
+  }catch(e){localStorage.clear();window.location.href='/';}
+}
+
+// ── DASHBOARD ─────────────────────────────────────────────────
+async function loadDashboard(){
+  const el=document.getElementById('childCards');
+  if(!children.length){el.innerHTML='<div class="empty-state"><div class="empty-icon">👶</div><p>Нет прикреплённых детей</p></div>';return;}
+  try{
+    const cards=await Promise.all(children.map(async c=>{
+      const summ=await API('/api/parent/grades/'+c.id+'/summary');
+      const avg=summ.length?summ.filter(s=>s.avg_grade).reduce((a,s,_,arr)=>a+s.avg_grade/arr.length,0).toFixed(1):'—';
+      const miss=summ.filter(s=>s.missing_for_attestation>0);
+      const color=parseFloat(avg)>=4.5?'var(--grade-5)':parseFloat(avg)>=3.5?'var(--grade-4)':parseFloat(avg)>=2.5?'var(--grade-3)':'var(--grade-2)';
+      return`<div class="card" style="cursor:pointer;" onclick="go('grades')">
+        <div class="card-body">
+          <div style="display:flex;align-items:center;gap:16px;margin-bottom:14px;">
+            <div style="width:56px;height:56px;border-radius:50%;background:#eff6ff;display:flex;align-items:center;justify-content:center;font-size:28px;">🎒</div>
+            <div><div style="font-size:17px;font-weight:700;">${c.full_name}</div><div style="font-size:13px;color:var(--text-muted);">${c.class_name} класс</div></div>
+            <div class="avg-badge" style="margin-left:auto;background:${avg==='—'?'#94a3b8':color};width:48px;height:48px;font-size:17px;">${avg}</div>
+          </div>
+          ${miss.length
+            ?`<div style="font-size:12px;color:var(--danger);background:#fef2f2;border-radius:8px;padding:8px 12px;">⚠️ Не хватает оценок: ${miss.map(x=>x.subject+' (−'+x.missing_for_attestation+')').join(', ')}</div>`
+            :'<div style="font-size:12px;color:var(--success);background:#f0fdf4;border-radius:8px;padding:8px 12px;">✓ Аттестация в порядке</div>'}
+        </div>
+      </div>`;
+    }));
+    el.innerHTML=cards.join('');
+  }catch(e){el.innerHTML='<p>Ошибка</p>';}
+}
+
+// ── GRADES (текущие по четвертям) ────────────────────────────
+function switchChildQ(q){
+  currentChildQ=q;
+  document.querySelectorAll('#gradeQTabs .child-q-tab').forEach(b=>b.classList.toggle('active',b.dataset.q===q));
+  loadGrades();
+}
+
+async function loadGrades(){
+  if(!selGradeChild)return;
+  const el=document.getElementById('gradesContent');
+  el.innerHTML='<div class="loading"><div class="spinner"></div></div>';
+  try{
+    const range=QRANGES[currentChildQ];
+    const [allGrades, summary] = await Promise.all([
+      API('/api/parent/grades/'+selGradeChild),
+      API('/api/grades/summary?student_id='+selGradeChild+'&period='+currentChildQ)
+    ]);
+    const grades=allGrades.filter(g=>g.date>=range.s&&g.date<=range.e);
+    if(!grades.length){el.innerHTML='<div class="empty-state"><div class="empty-icon">📊</div><p>Оценок за эту четверть нет</p></div>';return;}
+    const bySubj={};grades.forEach(g=>{if(!bySubj[g.subject])bySubj[g.subject]=[];bySubj[g.subject].push(g);});
+    const sMap={};summary.forEach(s=>sMap[s.subject]=s);
+    el.innerHTML=Object.entries(bySubj).map(([subj,gList])=>{
+      const s=sMap[subj]||{};const avg=s.avg_grade?Number(s.avg_grade).toFixed(1):'—';const miss=s.missing_for_attestation||0;
+      const color=parseFloat(avg)>=4.5?'var(--grade-5)':parseFloat(avg)>=3.5?'var(--grade-4)':parseFloat(avg)>=2.5?'var(--grade-3)':'var(--grade-2)';
+      const attEl=miss>0?`<span class="atttest-warn">⚠️ −${miss} для аттестации</span>`:`<span class="atttest-ok">✓ Аттестован</span>`;
+      return`<div class="subject-card">
+        <div class="subject-header">
+          <div style="flex:1"><div class="subject-name">${subj}</div><div style="margin-top:4px;">${attEl}</div></div>
+          <div class="avg-badge" style="background:${avg==='—'?'#94a3b8':color}">${avg}</div>
+        </div>
+        <div class="grades-row">${gList.map(g=>{
+          const gc=g.grade==='оп'?'gop':g.grade==='б'?'gb':g.grade==='у'?'gu':'g'+g.grade;
+          const dt=new Date(g.date+' ').toLocaleDateString('ru-RU',{day:'numeric',month:'short'});
+          return`<div class="grade-item"><div class="grade-badge ${gc}">${g.grade}</div><div class="grade-date">${dt}</div></div>`;
+        }).join('')}</div>
+      </div>`;
+    }).join('');
+  }catch(e){el.innerHTML='<p style="color:var(--danger);">Ошибка: '+e.message+'</p>';}
+}
+
+// ── FINALS (итоговые оценки) ──────────────────────────────────
+async function loadFinals(){
+  if(!selFinalsChild)return;
+  const el=document.getElementById('finalsContent');
+  el.innerHTML='<div class="loading"><div class="spinner"></div></div>';
+  try{
+    const finals=await API('/api/grades/student-finals?student_id='+selFinalsChild);
+    const subjects=Object.keys(finals).sort();
+    if(!subjects.length){el.innerHTML='<div class="empty-state"><div class="empty-icon">🏆</div><p>Итоговых оценок пока нет</p></div>';return;}
+    const rows=subjects.map(subj=>{
+      const qs=['Q1','Q2','Q3','Q4'].map(q=>{
+        const g=finals[subj]?.[q]||'';
+        if(!g)return`<td><span style="color:var(--text-muted);">—</span></td>`;
+        const cls=g==='5'?'fq5':g==='4'?'fq4':g==='3'?'fq3':'fq2';
+        return`<td><span class="finals-q-badge ${cls}">${g}</span></td>`;
+      }).join('');
+      return`<tr><td>${subj}</td>${qs}</tr>`;
+    }).join('');
+    el.innerHTML=`<div class="card"><div class="table-container">
+      <table class="finals-table">
+        <thead><tr><th>Предмет</th><th>I четверть</th><th>II четверть</th><th>III четверть</th><th>IV четверть</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div></div>`;
+  }catch(e){el.innerHTML='<p style="color:var(--danger);">Ошибка: '+e.message+'</p>';}
+}
+
+// ── SCHEDULE ──────────────────────────────────────────────────
+async function loadParentSchedule(){
+  if(!selScheduleChild)return;
+  const el=document.getElementById('scheduleContent');
+  el.innerHTML='<div class="loading"><div class="spinner"></div></div>';
+  try{
+    const sch=await API('/api/parent/schedule/'+selScheduleChild);
+    if(!Object.keys(sch).length){el.innerHTML='<div class="empty-state"><p>Нет расписания</p></div>';return;}
+    el.innerHTML=Object.entries(sch).map(([k,d])=>`
+      <div class="schedule-day">
+        <div class="day-header ${k===todayKey?'today':''}">${d.name}${k===todayKey?' — Сегодня':''}</div>
+        ${d.lessons.map(l=>`<div class="lesson-card">
+          <div class="lesson-time">${l.time}</div>
+          <div style="flex:1"><div class="lesson-subject">${l.subject}</div><div class="lesson-meta">${l.teacher_name||''}${l.substitution?' · 🔁 замена':''}</div></div>
+          <div class="lesson-room">🚪 ${l.room||'—'}</div>
+        </div>`).join('')}
+      </div>`).join('');
+  }catch(e){el.innerHTML='<p>Ошибка</p>';}
+}
+
+// ── HOMEWORK ──────────────────────────────────────────────────
+async function loadParentHW(){
+  if(!selHWChild)return;
+  const el=document.getElementById('hwContent');
+  el.innerHTML='<div class="loading"><div class="spinner"></div></div>';
+  try{
+    const hw=await API('/api/parent/homework/'+selHWChild);
+    if(!Object.keys(hw).length){el.innerHTML='<div class="empty-state"><p>Заданий нет</p></div>';return;}
+    el.innerHTML=Object.entries(hw).map(([k,d])=>`
+      <div class="schedule-day">
+        <div class="day-header">${d.name}</div>
+        ${d.tasks.map(h=>`<div class="hw-card">
+          <div class="hw-subject-icon">📖</div>
+          <div><div class="hw-subject">${h.subject}</div><div class="hw-task">${h.task}</div>
+          ${h.due_date?`<div class="hw-due">⏰ ${DNAMES[h.due_date]||h.due_date}</div>`:''}</div>
+        </div>`).join('')}
+      </div>`).join('');
+  }catch(e){el.innerHTML='<p>Ошибка</p>';}
+}
+
+// ── CALENDAR ──────────────────────────────────────────────────
+function changeWeek(d){currentWeekDate.setDate(currentWeekDate.getDate()+d*7);loadCalendar();}
+function goToday(){currentWeekDate=new Date();loadCalendar();}
+async function loadCalendar(){
+  if(!selCalChild)return;
+  const el=document.getElementById('calContent');
+  el.innerHTML='<div class="loading"><div class="spinner"></div></div>';
+  try{
+    const child=children.find(c=>c.id===selCalChild);if(!child)return;
+    const ds=currentWeekDate.toISOString().split('T')[0];
+    const data=await API(`/api/calendar/week?date=${ds}&class_name=${child.class_name}`);
+    const ws=new Date(data.weekStart).toLocaleDateString('ru-RU',{day:'numeric',month:'long'});
+    const we=new Date(data.weekEnd).toLocaleDateString('ru-RU',{day:'numeric',month:'long'});
+    document.getElementById('weekLabel').textContent=ws+' — '+we;
+    el.innerHTML=`<div class="week-grid">${data.days.map(day=>`
+      <div class="week-day-card${day.isToday?' today':''}${day.isWeekend&&!day.holiday?' weekend':''}${day.holiday?' holiday':''}">
+        <div class="week-day-header">
+          <div class="week-day-name">${day.dayName.slice(0,2)}</div>
+          <div class="week-day-num">${day.dayNum}.${String(day.month).padStart(2,'0')}</div>
+        </div>
+        <div class="week-day-body">
+          ${day.holiday?`<div class="week-holiday-label">🎉 ${day.holiday.name}</div>`:
+            day.isWeekend?'<div class="week-weekend-label">Выходной</div>':
+            day.lessons.map(l=>`<div class="week-lesson">${l.time} ${l.subject}</div>`).join('')}
+          ${!day.holiday?day.homework.map(h=>`<div class="week-hw">📝 ${h.subject}</div>`).join(''):''}
+        </div>
+      </div>`).join('')}</div>`;
+  }catch(e){el.innerHTML='<p>Ошибка</p>';}
+}
+
+// ── PROFILE ────────────────────────────────────────────────────
+async function loadProfile(){
+  const el=document.getElementById('profileContent');
+  try{
+    const p=await API('/api/parent/profile');
+    el.innerHTML=`
+      <div class="profile-header"><div class="profile-avatar">👨‍👩‍👧</div>
+        <div><div class="profile-name">${p.full_name}</div><div class="profile-meta">Родитель</div></div>
+      </div>
+      <div class="card" id="viewCard">
+        <div class="card-header"><div class="card-title">Контакты</div>
+          <button class="btn btn-secondary btn-sm" onclick="toggleEdit(true)">✏️ Редактировать</button>
+        </div>
+        <div class="card-body"><div class="info-grid">
+          <div class="info-item"><label>ФИО</label><span>${p.full_name}</span></div>
+          <div class="info-item"><label>Email</label><span>${p.email||'—'}</span></div>
+          <div class="info-item"><label>Телефон</label><span>${p.phone||'—'}</span></div>
+        </div></div>
+      </div>
+      <div class="card" id="editCard" style="display:none;">
+        <div class="card-header"><div class="card-title">✏️ Редактировать</div></div>
+        <div class="card-body">
+          <div id="palert" class="alert alert-error"></div>
+          <div class="form-row">
+            <div class="form-group"><label>ФИО</label><input type="text" id="pname" value="${p.full_name}"></div>
+            <div class="form-group"><label>Email</label><input type="email" id="pemail" value="${p.email||''}"></div>
+            <div class="form-group"><label>Телефон</label><input type="text" id="pphone" value="${p.phone||''}"></div>
+          </div>
+          <div style="display:flex;gap:10px;margin-top:8px;">
+            <button class="btn btn-secondary" onclick="toggleEdit(false)">Отмена</button>
+            <button class="btn btn-primary" onclick="saveProfile()">💾 Сохранить</button>
+          </div>
+        </div>
+      </div>
+      <div class="card"><div class="card-header"><div class="card-title">👶 Мои дети</div></div>
+        <div class="card-body">${children.map(c=>`
+          <div style="display:flex;gap:14px;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);">
+            <div style="font-size:24px;">🎒</div>
+            <div><div style="font-weight:600;">${c.full_name}</div><div style="font-size:13px;color:var(--text-muted);">${c.class_name}</div></div>
+          </div>`).join('')}
+        </div>
+      </div>`;
+  }catch(e){el.innerHTML='<p>Ошибка</p>';}
+}
+function toggleEdit(s){document.getElementById('viewCard').style.display=s?'none':'block';document.getElementById('editCard').style.display=s?'block':'none';}
+async function saveProfile(){
+  const body={full_name:document.getElementById('pname').value.trim(),email:document.getElementById('pemail').value.trim(),phone:document.getElementById('pphone').value.trim()};
+  const al=document.getElementById('palert');al.style.display='none';
+  try{
+    await API('/api/parent/profile',{method:'PUT',body:JSON.stringify(body)});
+    toast('Сохранено','success');
+    document.getElementById('sbName').textContent=body.full_name.split(' ').slice(0,2).join(' ');
+    loadProfile();
+  }catch(e){al.textContent=e.message;al.style.display='block';}
+}
+
+init();
+</script>
+</body>
+</html>

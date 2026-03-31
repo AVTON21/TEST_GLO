@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Кабинет учителя</title>
+<link rel="stylesheet" href="/css/style.css">
+<style>
+/* Quarter tabs */
+.quarter-tabs{display:flex;gap:5px;margin-bottom:14px;flex-wrap:wrap;}
+.q-tab{padding:6px 16px;border-radius:7px;font-size:13px;font-weight:700;cursor:pointer;border:2px solid var(--border);background:var(--card);color:var(--text-muted);transition:all .14s;}
+.q-tab.active{background:var(--primary);color:#fff;border-color:var(--primary);}
+.q-tab:hover:not(.active){border-color:var(--primary);color:var(--primary);}
+/* ── Sticky journal layout ── */
+/* ── Журнал: одна таблица со sticky колонками ── */
+.journal-wrap{overflow-x:auto;border-radius:10px;border:1px solid var(--border);}
+.journal-table{border-collapse:separate;border-spacing:0;white-space:nowrap;background:var(--card);}
+.journal-table th,.journal-table td{border-bottom:1px solid var(--border);border-right:1px solid var(--border);height:36px;padding:0;}
+.journal-table thead th{height:38px;border-bottom:2px solid var(--border) !important;background:var(--table-head);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;}
+.journal-table tr:last-child td{border-bottom:none;}
+/* Sticky: # */
+.jc-num{position:sticky;left:0;z-index:5;background:inherit;width:36px;min-width:36px;text-align:center;font-size:12.5px;color:var(--text-muted);}
+/* Sticky: ФИО */
+.jc-name{position:sticky;left:36px;z-index:5;background:inherit;min-width:175px;max-width:195px;padding:0 10px;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:2px 0 4px rgba(0,0,0,.08);border-right:2px solid var(--border) !important;}
+/* Date header */
+.jc-date{width:34px;min-width:34px;text-align:center;font-size:10px;color:var(--text-muted);line-height:1.2;padding:2px;}
+/* Grade cell */
+.jc-grade{width:34px;min-width:34px;text-align:center;cursor:pointer;transition:background .12s;}
+.jc-grade:hover{background:var(--table-head);}
+/* Sticky: Ср. */
+.jc-avg{position:sticky;right:54px;z-index:5;background:inherit;width:48px;min-width:48px;text-align:center;font-size:13px;font-weight:700;box-shadow:-2px 0 4px rgba(0,0,0,.08);border-left:2px solid var(--border) !important;}
+/* Sticky: Итог */
+.jc-final{position:sticky;right:0;z-index:5;width:54px;min-width:54px;text-align:center;font-size:14px;font-weight:800;cursor:pointer;background:#f0fdf4;border-left:2px solid #86efac !important;}
+[data-theme="dark"] .jc-final{background:#052e16;}
+.jc-final:hover{background:#bbf7d0 !important;}
+[data-theme="dark"] .jc-final:hover{background:#14532d !important;}
+.journal-table thead .jc-avg{background:var(--table-head);}
+.journal-table thead .jc-final{background:#d1fae5 !important;}
+[data-theme="dark"] .journal-table thead .jc-final{background:#052e16 !important;}
+.att-warn-badge{font-size:10px;color:var(--danger);font-weight:700;margin-left:4px;}
+/* Auto modal */
+.not-att-list{max-height:200px;overflow-y:auto;margin:10px 0;}
+.not-att-row{display:flex;align-items:center;justify-content:space-between;padding:7px 10px;background:var(--table-head);border-radius:7px;margin-bottom:5px;font-size:13px;}/* Final grade cell */
+.final-cell{cursor:pointer;min-width:50px;height:36px;background:#f0fdf4;border-left:3px solid var(--success);}
+[data-theme="dark"] .final-cell{background:#0a2a1a;}
+.sub-note{margin-top:6px;font-size:11.5px;color:var(--warning);font-weight:600;}
+</style>
+</head>
+<body>
+<div class="dashboard">
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon">🎓</div>
+    <span class="sidebar-logo-text">Школьный портал</span>
+    <button class="toggle-btn" onclick="toggleSB()">◀</button>
+  </div>
+  <div class="sidebar-user">
+    <div class="user-name" id="sbName">...</div>
+    <div class="user-role" id="sbSubj">Учитель</div>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-section">
+      <div class="nav-section-title">Главное</div>
+      <button class="nav-item active" data-p="dashboard" onclick="go('dashboard')"><span class="nav-icon">🏠</span><span class="nav-label">Главная</span></button>
+    </div>
+    <div class="nav-section">
+      <div class="nav-section-title">Учёба</div>
+      <button class="nav-item" data-p="schedule" onclick="go('schedule')"><span class="nav-icon">📅</span><span class="nav-label">Расписание</span></button>
+      <button class="nav-item" data-p="journal" onclick="go('journal')"><span class="nav-icon">📒</span><span class="nav-label">Журнал оценок</span></button>
+      <button class="nav-item" data-p="homework" onclick="go('homework')"><span class="nav-icon">📚</span><span class="nav-label">Задания</span></button>
+      <button class="nav-item" data-p="students" onclick="go('students')"><span class="nav-icon">👥</span><span class="nav-label">Ученики</span></button>
+    </div>
+  </nav>
+  <div class="sidebar-footer">
+    <button class="nav-item" data-p="profile" onclick="go('profile')"><span class="nav-icon">👤</span><span class="nav-label">Мой профиль</span></button>
+    <button class="nav-item" onclick="logout()"><span class="nav-icon">🚪</span><span class="nav-label">Выйти</span></button>
+  </div>
+</aside>
+<main class="main-content" id="main">
+  <header class="topbar">
+    <div class="topbar-title" id="pageTitle">Главная</div>
+    <div class="topbar-actions">
+      <span id="topDate" style="font-size:12.5px;color:var(--text-muted);"></span>
+      <button class="theme-toggle" id="themeBtn" onclick="toggleTheme()" title="Сменить тему">🌙</button>
+    </div>
+  </header>
+  <div class="page-content">
+
+    <!-- DASHBOARD -->
+    <div id="page-dashboard" class="page active">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">📅 Мои уроки сегодня</div>
+            <span id="todayDayName" style="font-size:13px;color:var(--text-muted);"></span>
+          </div>
+          <div class="card-body" id="todayLessons"><div class="loading"><div class="spinner"></div></div></div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">🔁 Назначенные замены</div>
+            <span class="badge badge-blue" id="substitutionCount">0</span>
+          </div>
+          <div class="card-body" id="teacherSubstitutions"><div class="loading"><div class="spinner"></div></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- JOURNAL -->
+    <div id="page-journal" class="page">
+      <div class="section-header"><div class="section-title">Журнал оценок</div></div>
+
+      <!-- Filters -->
+      <div class="card" style="margin-bottom:14px;">
+        <div class="card-body" style="padding:14px 18px;">
+          <div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;">
+            <div class="form-group" style="margin:0;min-width:140px;">
+              <label>Класс</label>
+              <select id="jClass" onchange="onClassChange()"><option value="">— Выберите —</option></select>
+            </div>
+            <div class="form-group" style="margin:0;min-width:180px;">
+              <label>Предмет</label>
+              <select id="jSubject" onchange="loadJournal()"><option value="">— Предмет —</option></select>
+            </div>
+            <button class="btn btn-secondary btn-sm" onclick="addDateCol()" id="addDateBtn" style="display:none;">＋ Дата</button>
+            <button class="btn btn-success btn-sm" onclick="openAutoModal()" id="autoBtn" style="display:none;">⚡ Автооценка за четверть</button>
+          </div>
+          <div id="homeroomNote" style="display:none;margin-top:10px;font-size:12px;color:#7c3aed;background:#faf5ff;border:1px solid #e9d5ff;border-radius:7px;padding:6px 10px;">
+            🏆 Вы классный руководитель этого класса — доступны все предметы
+          </div>
+        </div>
+      </div>
+
+      <!-- Quarter tabs -->
+      <div class="quarter-tabs" id="quarterTabs" style="display:none;">
+        <button class="q-tab active" data-q="Q1" onclick="switchQ('Q1')">I четверть</button>
+        <button class="q-tab" data-q="Q2" onclick="switchQ('Q2')">II четверть</button>
+        <button class="q-tab" data-q="Q3" onclick="switchQ('Q3')">III четверть</button>
+        <button class="q-tab" data-q="Q4" onclick="switchQ('Q4')">IV четверть</button>
+      </div>
+
+      <div id="journalContent">
+        <div class="empty-state"><div class="empty-icon">📒</div><p>Выберите класс и предмет</p></div>
+      </div>
+    </div>
+
+    <!-- SCHEDULE -->
+    <div id="page-schedule" class="page">
+      <div class="section-header"><div class="section-title">Моё расписание</div></div>
+      <div id="scheduleContent"><div class="loading"><div class="spinner"></div></div></div>
+    </div>
+
+    <!-- HOMEWORK -->
+    <div id="page-homework" class="page">
+      <div class="section-header">
+        <div class="section-title">Домашние задания</div>
+        <button class="btn btn-primary btn-sm" onclick="openModal('hwModal')">＋ Добавить</button>
+      </div>
+      <div class="card" style="margin-bottom:14px;">
+        <div class="card-body" style="padding:12px 18px;">
+          <div class="form-group" style="margin:0;max-width:200px;">
+            <label>Класс</label>
+            <select id="hwClass" onchange="loadHW()"><option value="">— Выберите —</option></select>
+          </div>
+        </div>
+      </div>
+      <div id="hwContent"><div class="empty-state"><div class="empty-icon">📚</div><p>Выберите класс</p></div></div>
+    </div>
+
+    <!-- STUDENTS — только по своему предмету -->
+    <div id="page-students" class="page">
+      <div class="section-header">
+        <div class="section-title">Ученики</div>
+        <select id="studFilter" onchange="loadStudentsPage()" style="padding:7px 12px;border:1.5px solid var(--border);border-radius:8px;font-size:13.5px;background:var(--input-bg);color:var(--text);">
+          <option value="">Все классы</option>
+        </select>
+      </div>
+      <div class="card"><div class="table-container">
+        <table>
+          <thead><tr>
+            <th>#</th><th>ФИО</th><th>Класс</th>
+            <th id="studAttHeader">Не хватает для аттестации</th>
+          </tr></thead>
+          <tbody id="studTableBody"><tr><td colspan="4"><div class="loading" style="padding:20px;"><div class="spinner"></div></div></td></tr></tbody>
+        </table>
+      </div></div>
+    </div>
+
+    <!-- PROFILE -->
+    <div id="page-profile" class="page">
+      <div id="profileContent"><div class="loading"><div class="spinner"></div></div></div>
+    </div>
+  </div>
+</main>
+</div>
+
+<!-- HW MODAL -->
+<div class="modal-overlay" id="hwModal"><div class="modal">
+  <div class="modal-title">📚 Новое задание</div>
+  <div id="hwAlert" class="alert alert-error"></div>
+  <div class="form-row">
+    <div class="form-group"><label>Класс</label><select id="hwCls"><option value="">—</option></select></div>
+    <div class="form-group"><label>День недели</label><select id="hwDay">
+      <option value="monday">Понедельник</option><option value="tuesday">Вторник</option>
+      <option value="wednesday">Среда</option><option value="thursday">Четверг</option>
+      <option value="friday">Пятница</option><option value="saturday">Суббота</option>
+    </select></div>
+  </div>
+  <div class="form-group"><label>Предмет</label><input type="text" id="hwSubj"></div>
+  <div class="form-group"><label>Задание</label><textarea id="hwTask" rows="3" style="resize:vertical;width:100%;padding:9px;border:1.5px solid var(--border);border-radius:8px;font-size:14px;background:var(--input-bg);color:var(--text);"></textarea></div>
+  <div class="form-group"><label>Срок (день недели)</label><select id="hwDue">
+    <option value="monday">Понедельник</option><option value="tuesday">Вторник</option>
+    <option value="wednesday">Среда</option><option value="thursday">Четверг</option>
+    <option value="friday">Пятница</option><option value="saturday">Суббота</option>
+  </select></div>
+  <div class="modal-footer">
+    <button class="btn btn-secondary" onclick="closeModal('hwModal')">Отмена</button>
+    <button class="btn btn-primary" onclick="submitHW()">Сохранить</button>
+  </div>
+</div></div>
+
+<!-- ADD DATE MODAL -->
+<div class="modal-overlay" id="addDateModal"><div class="modal" style="max-width:360px;">
+  <div class="modal-title">📅 Добавить дату</div>
+  <div class="form-group"><label>Дата</label><input type="date" id="newDateInput"></div>
+  <div class="modal-footer">
+    <button class="btn btn-secondary" onclick="closeModal('addDateModal')">Отмена</button>
+    <button class="btn btn-primary" onclick="confirmAddDate()">Добавить</button>
+  </div>
+</div></div>
+
+<!-- AUTO FINAL GRADE MODAL -->
+<div class="modal-overlay" id="autoModal"><div class="modal modal-wide">
+  <div class="modal-title">⚡ Автовыставление итоговых оценок</div>
+  <div id="autoModalContent"><div class="loading"><div class="spinner"></div></div></div>
+  <div class="modal-footer">
+    <button class="btn btn-secondary" onclick="closeModal('autoModal')">Закрыть</button>
+    <button class="btn btn-success" id="autoConfirmBtn" onclick="confirmAutoGrades()" style="display:none;">✅ Выставить всем аттестованным</button>
+  </div>
+</div></div>
+
+<!-- FINAL GRADE PICKER (used for итоговая колонка) -->
+<div id="finalPicker" class="grade-picker" style="display:none;">
+  <button class="grade-picker-btn p5" onclick="setFinalGrade('5')">5</button>
+  <button class="grade-picker-btn p4" onclick="setFinalGrade('4')">4</button>
+  <button class="grade-picker-btn p3" onclick="setFinalGrade('3')">3</button>
+  <button class="grade-picker-btn p2" onclick="setFinalGrade('2')">2</button>
+  <button class="grade-picker-btn clear" onclick="setFinalGrade('')">✕</button>
+</div>
+
+<!-- GRADE PICKER -->
+<div id="gradePicker" class="grade-picker" style="display:none;">
+  <button class="grade-picker-btn p5" onclick="setGrade('5')">5</button>
+  <button class="grade-picker-btn p4" onclick="setGrade('4')">4</button>
+  <button class="grade-picker-btn p3" onclick="setGrade('3')">3</button>
+  <button class="grade-picker-btn p2" onclick="setGrade('2')">2</button>
+  <button class="grade-picker-btn pop" onclick="setGrade('оп')">оп</button>
+  <button class="grade-picker-btn pb"  onclick="setGrade('б')">б</button>
+  <button class="grade-picker-btn pu"  onclick="setGrade('у')">у</button>
+  <button class="grade-picker-btn clear" onclick="setGrade('')">✕</button>
+</div>
+
+<div class="toast-container" id="toastEl"></div>
+<script>
+// ─── THEME ────────────────────────────────────────────────────
+function initTheme(){const t=localStorage.getItem('theme')||'light';document.documentElement.setAttribute('data-theme',t);updateThIcon(t);}
+function toggleTheme(){const c=document.documentElement.getAttribute('data-theme')||'light';const n=c==='dark'?'light':'dark';document.documentElement.setAttribute('data-theme',n);localStorage.setItem('theme',n);updateThIcon(n);}
+function updateThIcon(t){const b=document.getElementById('themeBtn');if(b)b.textContent=t==='dark'?'☀️':'🌙';}
+initTheme();
+
+const T=()=>localStorage.getItem('token');
+const API=async(u,o={})=>{const r=await fetch(u,{...o,headers:{'Authorization':'Bearer '+T(),'Content-Type':'application/json',...(o.headers||{})}});const d=await r.json();if(!r.ok)throw new Error(d.error||'Ошибка');return d;};
+
+let me=null, allStudents=[], allClasses=[];
+let journalDates=[], journalData=null, finalMap={}, isHomeroom=false;
+let activeCell=null, activeSid=null, activeDate=null;
+let activeFinalCell=null, activeFinalSid=null;
+let currentQ='Q1';
+let autoPreviewData=null;
+
+const DAYS=['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];
+const DNAMES={monday:'Понедельник',tuesday:'Вторник',wednesday:'Среда',thursday:'Четверг',friday:'Пятница',saturday:'Суббота',sunday:'Воскресенье'};
+const QTITLES={Q1:'I четверть',Q2:'II четверть',Q3:'III четверть',Q4:'IV четверть'};
+const QRANGES={
+  Q1:{start:'2024-09-01',end:'2024-10-31'},
+  Q2:{start:'2024-11-01',end:'2024-12-31'},
+  Q3:{start:'2025-01-09',end:'2025-03-23'},
+  Q4:{start:'2025-04-01',end:'2025-05-31'},
+};
+const todayKey=DAYS[new Date().getDay()];
+const TITLES={dashboard:'Главная',journal:'Журнал оценок',schedule:'Расписание',homework:'Домашние задания',students:'Ученики',profile:'Профиль'};
+
+function logout(){fetch('/api/auth/logout',{method:'POST'}).finally(()=>{localStorage.clear();window.location.href='/';});}
+function toggleSB(){const s=document.getElementById('sidebar');const m=document.getElementById('main');s.classList.toggle('collapsed');m.classList.toggle('expanded');}
+function toast(msg,type='info'){const e=document.createElement('div');e.className='toast '+type;e.textContent=msg;document.getElementById('toastEl').appendChild(e);setTimeout(()=>e.remove(),3500);}
+function openModal(id){document.getElementById(id).classList.add('open');}
+function closeModal(id){document.getElementById(id).classList.remove('open');}
+document.querySelectorAll('.modal-overlay').forEach(o=>o.addEventListener('click',e=>{if(e.target===o)closeModal(o.id);}));
+
+function go(p){
+  document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.nav-item[data-p]').forEach(x=>x.classList.remove('active'));
+  document.getElementById('page-'+p).classList.add('active');
+  const b=document.querySelector(`[data-p="${p}"]`);if(b)b.classList.add('active');
+  document.getElementById('pageTitle').textContent=TITLES[p]||p;
+  if(p==='journal')initJournal();
+  if(p==='schedule')loadSchedule();
+  if(p==='homework')initHW();
+  if(p==='students')loadStudentsPage();
+  if(p==='profile')loadProfile();
+}
+
+async function init(){
+  if(!T()){window.location.href='/';return;}
+  try{
+    me=await API('/api/auth/me');
+    if(me.role!=='teacher'){window.location.href='/';return;}
+    document.getElementById('sbName').textContent=me.profile.full_name.split(' ').slice(0,2).join(' ');
+    document.getElementById('sbSubj').textContent='👩‍🏫 '+me.profile.subject;
+    const now=new Date();
+    document.getElementById('topDate').textContent=now.toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'});
+    document.getElementById('todayDayName').textContent=now.toLocaleDateString('ru-RU',{weekday:'long'});
+    allStudents=await API('/api/students');
+    allClasses=[...new Set(allStudents.map(s=>s.class_name))].sort();
+    loadDashboard();
+  }catch(e){localStorage.clear();window.location.href='/';}
+}
+
+// ── DASHBOARD ─────────────────────────────────────────────────
+async function loadDashboard(){
+  const el=document.getElementById('todayLessons');
+  const subEl=document.getElementById('teacherSubstitutions');
+  try{
+    const [sch, substitutions] = await Promise.all([
+      API('/api/schedule?teacher_id='+me.person_id),
+      API('/api/teachers/'+me.person_id+'/substitutions').catch(()=>[])
+    ]);
+    const today=sch[todayKey]?.lessons||[];
+    document.getElementById('substitutionCount').textContent=substitutions.length;
+    if(!today.length){
+      el.innerHTML='<div class="empty-state"><div class="empty-icon">😴</div><p>Сегодня уроков нет</p></div>';
+    } else {
+      // Для каждого урока показываем аттестацию только по своему предмету
+      const rows=await Promise.all(today.map(async l=>{
+        const stds=allStudents.filter(s=>s.class_name===l.class_name);
+        const warns=[];
+        for(const s of stds){
+          const summ=await API('/api/grades/summary?student_id='+s.id).catch(()=>[]);
+          const sub=summ.find(x=>x.subject===l.subject);
+          if(sub&&sub.missing_for_attestation>0){
+            const fam=s.full_name.split(' ')[1]||s.full_name.split(' ')[0];
+            warns.push(fam+': −'+sub.missing_for_attestation);
+          }
+        }
+        return`<div class="lesson-card">
+          <div class="lesson-time">${l.time}</div>
+          <div style="flex:1">
+            <div class="lesson-subject">${l.subject}</div>
+            <div class="lesson-meta">Класс <strong>${l.class_name}</strong>${l.homework_tasks?' · 📝 ДЗ задано':''}</div>
+            ${l.substitution?`<div class="sub-note">🔁 Замена подтверждена · ${l.substitution.type}</div>`:''}
+            ${warns.length?`<div style="margin-top:5px;font-size:11.5px;color:var(--danger);">⚠️ Мало оценок: ${warns.join(' · ')}</div>`:''}
+          </div>
+          <div class="lesson-room">🚪 ${l.room||'—'}</div>
+        </div>`;
+      }));
+      el.innerHTML=rows.join('');
+    }
+    if(!substitutions.length){
+      subEl.innerHTML='<div class="empty-state" style="padding:18px;"><div class="empty-icon">✅</div><p>Подтвержденных замен нет</p></div>';
+    }else{
+      subEl.innerHTML=substitutions.slice(0,8).map(s=>`
+        <div class="lesson-card">
+          <div class="lesson-time">${s.lesson_snapshot?.time||'—'}</div>
+          <div style="flex:1">
+            <div class="lesson-subject">${s.subject}</div>
+            <div class="lesson-meta">${s.date} · урок ${s.lesson_number} · класс <strong>${s.class_name}</strong></div>
+            <div class="lesson-meta">Замена за ${s.original_teacher?.full_name||s.lesson_snapshot?.original_teacher_name||'—'}</div>
+            <div class="sub-note">🔁 Замена подтверждена · ${s.substitution_type_label||s.substitution_type} · кабинет ${s.room_code||'—'}</div>
+          </div>
+          <div class="lesson-room">🚪 ${s.room_code||'—'}</div>
+        </div>`).join('');
+    }
+  }catch(e){el.innerHTML='<p style="color:var(--danger);">Ошибка загрузки</p>';}
+}
+
+// ── JOURNAL ───────────────────────────────────────────────────
+function initJournal(){
+  const sel=document.getElementById('jClass');
+  if(sel.options.length<=1) allClasses.forEach(c=>sel.add(new Option(c,c)));
+  const hw=document.getElementById('hwCls');
+  if(hw.options.length<=1) allClasses.forEach(c=>hw.add(new Option(c,c)));
+}
+
+async function onClassChange(){
+  const cls=document.getElementById('jClass').value;
+  const subjSel=document.getElementById('jSubject');
+  const note=document.getElementById('homeroomNote');
+  const tabs=document.getElementById('quarterTabs');
+  const el=document.getElementById('journalContent');
+  subjSel.innerHTML='<option value="">— Предмет —</option>';
+  note.style.display='none'; tabs.style.display='none';
+  el.innerHTML='<div class="empty-state"><div class="empty-icon">📒</div><p>Выберите предмет</p></div>';
+  document.getElementById('addDateBtn').style.display='none';
+  document.getElementById('autoBtn').style.display='none';
+  if(!cls) return;
+
+  try{
+    const {subjects,isHomeroom:hr}=await API('/api/grades/teacher-subjects?class_name='+cls);
+    isHomeroom=hr;
+    subjects.forEach(s=>subjSel.add(new Option(s,s)));
+    if(hr) note.style.display='block';
+    if(!hr&&me.profile.subject&&subjects.includes(me.profile.subject)){
+      subjSel.value=me.profile.subject;
+      loadJournal();
+    }
+  }catch(e){toast(e.message,'error');}
+}
+
+function switchQ(q){
+  currentQ=q;
+  document.querySelectorAll('.q-tab').forEach(b=>b.classList.toggle('active', b.dataset.q===q));
+  if(journalData) renderJournal();
+}
+
+async function loadJournal(){
+  const cls=document.getElementById('jClass').value;
+  const subj=document.getElementById('jSubject').value;
+  const el=document.getElementById('journalContent');
+  const addBtn=document.getElementById('addDateBtn');
+  const autoBtn=document.getElementById('autoBtn');
+  const tabs=document.getElementById('quarterTabs');
+  if(!cls||!subj){
+    el.innerHTML='<div class="empty-state"><div class="empty-icon">📒</div><p>Выберите класс и предмет</p></div>';
+    addBtn.style.display='none'; autoBtn.style.display='none'; tabs.style.display='none'; return;
+  }
+  addBtn.style.display='inline-flex'; autoBtn.style.display='inline-flex'; tabs.style.display='flex';
+  el.innerHTML='<div class="loading"><div class="spinner"></div></div>';
+  try{
+    // Load grades + final grades in parallel
+    const [data, finalData] = await Promise.all([
+      API(`/api/grades/journal?class_name=${cls}&subject=${encodeURIComponent(subj)}`),
+      API(`/api/grades/final?class_name=${cls}&subject=${encodeURIComponent(subj)}&period=${currentQ}`).catch(()=>({finalMap:{}}))
+    ]);
+    journalData=data;
+    finalMap=finalData.finalMap||{};
+    // Filter dates by quarter range
+    const range=QRANGES[currentQ];
+    journalDates=data.dates.filter(d=>d>=range.start&&d<=range.end);
+    renderJournal();
+  }catch(e){el.innerHTML='<p style="color:var(--danger);">'+e.message+'</p>';}
+}
+
+function renderJournal(){
+  const el=document.getElementById('journalContent');
+  if(!journalData||!journalData.students.length){el.innerHTML='<div class="empty-state"><p>Нет учеников</p></div>';return;}
+  const WD=['Вс','Пн','Вт','Ср','Чт','Пт','Сб'];
+
+  // Заголовок: # | ФИО | даты... | Ср. | Итог
+  const headDates = journalDates.map(d=>{
+    const dd=new Date(d+' ');
+    return`<th class="jc-date">${dd.getDate()}.${dd.getMonth()+1}<br><span style="font-weight:400;">${WD[dd.getDay()]}</span></th>`;
+  }).join('');
+
+  const rows = journalData.students.map((s,i)=>{
+    const att = s.missing>0 ? `<span class="att-warn-badge">⚠️ −${s.missing}</span>` : '';
+
+    const dateCells = journalDates.map(d=>{
+      const entry = journalData.gradeMap[s.id]?.[d];
+      const g = entry ? entry.grade : '';
+      const gc = g==='оп'?'gop':g==='б'?'gb':g==='у'?'gu':g?'g'+g:'';
+      return`<td class="jc-grade" onclick="showPicker(this,${s.id},'${d}')" data-sid="${s.id}" data-date="${d}">
+        <div class="grade-cell-value ${gc}" style="font-size:13px;display:flex;align-items:center;justify-content:center;height:36px;">${g}</div>
+      </td>`;
+    }).join('');
+
+    const nums = journalDates.flatMap(d=>{
+      const e = journalData.gradeMap[s.id]?.[d];
+      return e&&['2','3','4','5'].includes(e.grade)?[parseFloat(e.grade)]:[];
+    });
+    const avg = nums.length ? (nums.reduce((a,b)=>a+b,0)/nums.length).toFixed(1) : '—';
+    const avgColor = parseFloat(avg)>=4.5?'var(--grade-5)':parseFloat(avg)>=3.5?'var(--grade-4)':parseFloat(avg)>=2.5?'var(--grade-3)':'var(--grade-2)';
+
+    const fg = finalMap[s.id]||'';
+    const fgc = fg ? 'g'+fg : '';
+
+    return`<tr>
+      <td class="jc-num">${i+1}</td>
+      <td class="jc-name" title="${s.full_name}">${s.full_name}${att}</td>
+      ${dateCells}
+      <td class="jc-avg" style="color:${avg==='—'?'var(--text-muted)':avgColor}">${avg}</td>
+      <td class="jc-final" onclick="showFinalPicker(this,${s.id})">
+        <div class="grade-cell-value ${fgc}" style="font-size:14px;display:flex;align-items:center;justify-content:center;height:36px;">${fg||'—'}</div>
+      </td>
+    </tr>`;
+  }).join('');
+
+  el.innerHTML=`
+    <div class="journal-wrap">
+      <table class="journal-table">
+        <thead><tr>
+          <th class="jc-num">#</th>
+          <th class="jc-name">Ученик</th>
+          ${headDates}
+          <th class="jc-avg">Ср.</th>
+          <th class="jc-final">Итог</th>
+        </tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>
+    <p style="font-size:11.5px;color:var(--text-muted);margin-top:8px;">
+      📌 <strong>${QTITLES[currentQ]}</strong> · # и ФИО зафиксированы · оценки прокручиваются · Итог кликабелен
+    </p>`;
+}
+
+
+// ── GRADE PICKER (текущие оценки) ────────────────────────────
+function showPicker(cell,sid,date){
+  hidePicker(); hideFinalPicker();
+  activeCell=cell; activeSid=sid; activeDate=date;
+  const picker=document.getElementById('gradePicker');
+  picker.style.display='flex';
+  positionPicker(picker, cell);
+  document.body.appendChild(picker);
+}
+function hidePicker(){document.getElementById('gradePicker').style.display='none';}
+
+// ── FINAL GRADE PICKER (итоговые оценки) ─────────────────────
+function showFinalPicker(cell,sid){
+  hidePicker(); hideFinalPicker();
+  activeFinalCell=cell; activeFinalSid=sid;
+  const picker=document.getElementById('finalPicker');
+  picker.style.display='flex';
+  positionPicker(picker, cell);
+  document.body.appendChild(picker);
+}
+function hideFinalPicker(){document.getElementById('finalPicker').style.display='none';}
+
+function positionPicker(picker, cell){
+  const rect=cell.getBoundingClientRect();
+  const top=rect.bottom+window.scrollY+4;
+  const left=Math.min(rect.left+window.scrollX, window.innerWidth-160);
+  picker.style.position='absolute'; picker.style.top=top+'px'; picker.style.left=left+'px';
+}
+
+document.addEventListener('click',e=>{
+  if(!e.target.closest('.grade-cell')&&!e.target.closest('#gradePicker'))hidePicker();
+  if(!e.target.closest('.final-cell')&&!e.target.closest('#finalPicker'))hideFinalPicker();
+});
+
+async function setGrade(grade){
+  if(!activeCell||!activeSid||!activeDate)return;
+  hidePicker();
+  const subj=document.getElementById('jSubject').value;
+  try{
+    await API('/api/grades/journal/cell',{method:'PUT',body:JSON.stringify({student_id:activeSid,subject:subj,date:activeDate,grade})});
+    toast(grade?`Оценка ${grade} сохранена`:'Удалено','success');
+    loadJournal();
+  }catch(e){toast(e.message,'error');}
+}
+
+async function setFinalGrade(grade){
+  if(!activeFinalSid)return;
+  hideFinalPicker();
+  const subj=document.getElementById('jSubject').value;
+  try{
+    await API('/api/grades/final',{method:'PUT',body:JSON.stringify({student_id:activeFinalSid,subject:subj,period:currentQ,grade})});
+    toast(grade?`Итоговая ${grade} сохранена`:'Удалено','success');
+    // Reload just final grades
+    const cls=document.getElementById('jClass').value;
+    const fd=await API(`/api/grades/final?class_name=${cls}&subject=${encodeURIComponent(subj)}&period=${currentQ}`).catch(()=>({finalMap:{}}));
+    finalMap=fd.finalMap||{};
+    renderJournal();
+  }catch(e){toast(e.message,'error');}
+}
+
+// ── AUTO FINAL GRADES ─────────────────────────────────────────
+async function openAutoModal(){
+  const cls=document.getElementById('jClass').value;
+  const subj=document.getElementById('jSubject').value;
+  if(!cls||!subj){toast('Выберите класс и предмет','error');return;}
+  openModal('autoModal');
+  const content=document.getElementById('autoModalContent');
+  document.getElementById('autoConfirmBtn').style.display='none';
+  content.innerHTML='<div class="loading"><div class="spinner"></div></div>';
+  try{
+    // Preview — dry run
+    const r=await API('/api/grades/final/auto',{method:'POST',body:JSON.stringify({class_name:cls,subject:subj,period:currentQ,dry_run:true})});
+    autoPreviewData={class_name:cls,subject:subj,period:currentQ};
+    let html=`<p style="margin-bottom:12px;font-size:13.5px;">Четверть: <strong>${QTITLES[currentQ]}</strong> · Предмет: <strong>${subj}</strong> · Класс: <strong>${cls}</strong></p>`;
+    if(r.not_attested.length){
+      html+=`<div style="background:#fef2f2;border:1px solid #fecaca;border-radius:9px;padding:12px;margin-bottom:14px;">
+        <div style="font-size:13px;font-weight:700;color:var(--danger);margin-bottom:8px;">⚠️ Не аттестованы (${r.not_attested.length} чел.) — оценки НЕ будут выставлены:</div>
+        <div class="not-att-list">
+          ${r.not_attested.map(x=>`<div class="not-att-row">
+            <span>${x.full_name}</span>
+            <span class="atttest-warn">есть ${x.has} из ${x.need} оц.</span>
+          </div>`).join('')}
+        </div>
+      </div>`;
+    }
+    if(r.set.length){
+      html+=`<div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:9px;padding:12px;margin-bottom:14px;">
+        <div style="font-size:13px;font-weight:700;color:var(--success);margin-bottom:8px;">✅ Будут выставлены оценки (${r.set.length} чел.):</div>
+        <div class="not-att-list">
+          ${r.set.map(x=>`<div class="not-att-row">
+            <span>${x.full_name}</span>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span style="font-size:11.5px;color:var(--text-muted);">ср. ${x.avg}</span>
+              <span class="grade-badge g${x.grade}" style="font-size:14px;">${x.grade}</span>
+            </div>
+          </div>`).join('')}
+        </div>
+      </div>`;
+      document.getElementById('autoConfirmBtn').style.display='inline-flex';
+    } else if(!r.not_attested.length){
+      html+='<div class="empty-state" style="padding:20px;"><p>Нет учеников для выставления</p></div>';
+    }
+    content.innerHTML=html;
+  }catch(e){content.innerHTML=`<p style="color:var(--danger);">Ошибка: ${e.message}</p>`;}
+}
+
+async function confirmAutoGrades(){
+  if(!autoPreviewData)return;
+  document.getElementById('autoConfirmBtn').disabled=true;
+  try{
+    const r=await API('/api/grades/final/auto',{method:'POST',body:JSON.stringify(autoPreviewData)});
+    toast(`Выставлено ${r.set.length} итоговых оценок`,'success');
+    closeModal('autoModal');
+    // Reload final grades
+    const fd=await API(`/api/grades/final?class_name=${autoPreviewData.class_name}&subject=${encodeURIComponent(autoPreviewData.subject)}&period=${currentQ}`).catch(()=>({finalMap:{}}));
+    finalMap=fd.finalMap||{};
+    renderJournal();
+  }catch(e){toast(e.message,'error');}
+  document.getElementById('autoConfirmBtn').disabled=false;
+}
+
+function addDateCol(){document.getElementById('newDateInput').value=new Date().toISOString().split('T')[0];openModal('addDateModal');}
+function confirmAddDate(){
+  const d=document.getElementById('newDateInput').value;closeModal('addDateModal');
+  if(!d)return;
+  if(!journalDates.includes(d)){journalDates.push(d);journalDates.sort();}
+  if(journalData)renderJournal();
+}
+
+// ── SCHEDULE ──────────────────────────────────────────────────
+async function loadSchedule(){
+  const el=document.getElementById('scheduleContent');
+  el.innerHTML='<div class="loading"><div class="spinner"></div></div>';
+  try{
+    const sch=await API('/api/schedule?teacher_id='+me.person_id);
+    if(!Object.keys(sch).length){el.innerHTML='<div class="empty-state"><div class="empty-icon">📅</div><p>Расписание не задано</p></div>';return;}
+    el.innerHTML=Object.entries(sch).map(([k,d])=>`
+      <div class="schedule-day">
+        <div class="day-header ${k===todayKey?'today':''}">${k===todayKey?'<span class="today-dot"></span>':''} ${d.name}${k===todayKey?' — Сегодня':''}</div>
+        ${d.lessons.map(l=>`<div class="lesson-card">
+          <div class="lesson-time">${l.time}</div>
+          <div style="flex:1"><div class="lesson-subject">${l.subject}</div><div class="lesson-meta">Класс <strong>${l.class_name}</strong>${l.substitution?' · 🔁 подтвержденная замена':''}</div></div>
+          <div class="lesson-room">🚪 ${l.room||'—'}</div>
+        </div>`).join('')}
+      </div>`).join('');
+  }catch(e){el.innerHTML='<p>Ошибка</p>';}
+}
+
+// ── HOMEWORK ──────────────────────────────────────────────────
+function initHW(){
+  const sel=document.getElementById('hwClass');
+  if(sel.options.length<=1) allClasses.forEach(c=>sel.add(new Option(c,c)));
+}
+async function loadHW(){
+  const cls=document.getElementById('hwClass').value;
+  const el=document.getElementById('hwContent');
+  if(!cls){el.innerHTML='<div class="empty-state"><div class="empty-icon">📚</div><p>Выберите класс</p></div>';return;}
+  el.innerHTML='<div class="loading"><div class="spinner"></div></div>';
+  try{
+    const hw=await API('/api/homework?class_name='+cls);
+    if(!Object.keys(hw).length){el.innerHTML='<div class="empty-state"><div class="empty-icon">✅</div><p>Заданий нет</p></div>';return;}
+    el.innerHTML=Object.entries(hw).map(([k,d])=>`
+      <div class="schedule-day">
+        <div class="day-header">${d.name}</div>
+        ${d.tasks.map(h=>`<div class="hw-card">
+          <div class="hw-subject-icon">📖</div>
+          <div style="flex:1"><div class="hw-subject">${h.subject}</div><div class="hw-task">${h.task}</div>
+          ${h.due_date?`<div class="hw-due">⏰ Сдать: ${DNAMES[h.due_date]||h.due_date}</div>`:''}</div>
+          <button class="btn btn-danger btn-xs" onclick="deleteHW(${h.id})">🗑</button>
+        </div>`).join('')}
+      </div>`).join('');
+  }catch(e){el.innerHTML='<p>Ошибка</p>';}
+}
+async function deleteHW(id){
+  if(!confirm('Удалить задание?'))return;
+  try{await API('/api/homework/'+id,{method:'DELETE'});toast('Удалено','success');loadHW();}catch(e){toast(e.message,'error');}
+}
+async function submitHW(){
+  const body={class_name:document.getElementById('hwCls').value,day:document.getElementById('hwDay').value,subject:document.getElementById('hwSubj').value.trim(),task:document.getElementById('hwTask').value.trim(),due_date:document.getElementById('hwDue').value};
+  const al=document.getElementById('hwAlert');al.style.display='none';
+  if(!body.class_name||!body.subject||!body.task){al.textContent='Заполните поля';al.style.display='block';return;}
+  try{
+    await API('/api/homework',{method:'POST',body:JSON.stringify(body)});
+    toast('Задание добавлено!','success');closeModal('hwModal');
+    if(document.getElementById('hwClass').value===body.class_name)loadHW();
+  }catch(e){al.textContent=e.message;al.style.display='block';}
+}
+
+// ── STUDENTS — только по предмету учителя ────────────────────
+async function loadStudentsPage(){
+  const filter=document.getElementById('studFilter').value;
+  const sel=document.getElementById('studFilter');
+  if(sel.options.length<=1) allClasses.forEach(c=>sel.add(new Option(c,c)));
+
+  // Заголовок — по предмету учителя (или все если классный рук)
+  const mySubject=me.profile.subject;
+  document.getElementById('studAttHeader').textContent=`Не хватает оценок по предмету «${mySubject}»`;
+
+  const list=filter?allStudents.filter(s=>s.class_name===filter):allStudents;
+  const tbody=document.getElementById('studTableBody');
+  if(!list.length){tbody.innerHTML='<tr><td colspan="4"><div class="empty-state"><p>Нет учеников</p></div></td></tr>';return;}
+  tbody.innerHTML='<tr><td colspan="4"><div class="loading" style="padding:20px;"><div class="spinner"></div></div></td></tr>';
+
+  const rows=await Promise.all(list.map(async(s,i)=>{
+    const summ=await API('/api/grades/summary?student_id='+s.id).catch(()=>[]);
+    // Показываем только по своему предмету
+    const mySubjStat=summ.find(x=>x.subject===mySubject);
+    let attCell='';
+    if(!mySubjStat){
+      attCell='<span style="color:var(--text-muted);font-size:12px;">Нет оценок</span>';
+    } else if(mySubjStat.missing_for_attestation>0){
+      attCell=`<span class="atttest-warn">⚠️ −${mySubjStat.missing_for_attestation} (есть ${mySubjStat.numeric_count} из ${mySubjStat.min_grades})</span>`;
+    } else {
+      attCell=`<span class="atttest-ok">✓ Аттестован (${mySubjStat.numeric_count} оц.)</span>`;
+    }
+    return`<tr>
+      <td>${i+1}</td>
+      <td><strong>${s.full_name}</strong></td>
+      <td><span class="badge badge-blue">${s.class_name}</span></td>
+      <td>${attCell}</td>
+    </tr>`;
+  }));
+  tbody.innerHTML=rows.join('');
+}
+
+// ── PROFILE ────────────────────────────────────────────────────
+async function loadProfile(){
+  const el=document.getElementById('profileContent');
+  try{
+    const t=await API('/api/teachers/'+me.person_id);
+    el.innerHTML=`
+      <div class="profile-header">
+        <div class="profile-avatar">👩‍🏫</div>
+        <div><div class="profile-name">${t.full_name}</div><div class="profile-meta">${t.subject}</div></div>
+      </div>
+      <div class="card" id="viewCard"><div class="card-header"><div class="card-title">Контакты</div>
+        <button class="btn btn-secondary btn-sm" onclick="toggleEdit(true)">✏️ Редактировать</button>
+      </div><div class="card-body"><div class="info-grid">
+        <div class="info-item"><label>ФИО</label><span>${t.full_name}</span></div>
+        <div class="info-item"><label>Предмет</label><span>${t.subject}</span></div>
+        <div class="info-item"><label>Email</label><span>${t.email||'—'}</span></div>
+        <div class="info-item"><label>Телефон</label><span>${t.phone||'—'}</span></div>
+      </div></div></div>
+      <div class="card" id="editCard" style="display:none;"><div class="card-header"><div class="card-title">✏️ Редактировать профиль</div></div>
+      <div class="card-body">
+        <div id="profAlert" class="alert alert-error"></div>
+        <div class="form-row">
+          <div class="form-group"><label>ФИО</label><input type="text" id="eName" value="${t.full_name}"></div>
+          <div class="form-group"><label>Email</label><input type="email" id="eEmail" value="${t.email||''}"></div>
+        </div>
+        <div class="form-group"><label>Телефон</label><input type="text" id="ePhone" value="${t.phone||''}"></div>
+        <div style="display:flex;gap:10px;margin-top:6px;">
+          <button class="btn btn-secondary" onclick="toggleEdit(false)">Отмена</button>
+          <button class="btn btn-primary" onclick="saveProfile()">💾 Сохранить</button>
+        </div>
+      </div></div>`;
+  }catch(e){el.innerHTML='<p>Ошибка</p>';}
+}
+function toggleEdit(s){document.getElementById('viewCard').style.display=s?'none':'block';document.getElementById('editCard').style.display=s?'block':'none';}
+async function saveProfile(){
+  const body={full_name:document.getElementById('eName').value.trim(),email:document.getElementById('eEmail').value.trim(),phone:document.getElementById('ePhone').value.trim()};
+  const al=document.getElementById('profAlert');al.style.display='none';
+  try{
+    await API('/api/teachers/'+me.person_id,{method:'PUT',body:JSON.stringify(body)});
+    toast('Сохранено','success');me.profile={...me.profile,...body};
+    document.getElementById('sbName').textContent=body.full_name.split(' ').slice(0,2).join(' ');
+    loadProfile();
+  }catch(e){al.textContent=e.message;al.style.display='block';}
+}
+
+init();
+</script>
+</body>
+</html>

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Школьный портал</title>
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div class="login-page">
+  <div class="login-box">
+    <div class="login-logo">
+      <div class="login-logo-icon">🎓</div>
+      <h1>Школьный портал</h1>
+      <p>Единая система управления учебным процессом</p>
+    </div>
+    <div id="alertMsg" class="alert alert-error"></div>
+    <div class="form-group">
+      <label>Логин</label>
+      <input type="text" id="login" placeholder="Введите логин" autocomplete="username">
+    </div>
+    <div class="form-group">
+      <label>Пароль</label>
+      <input type="password" id="password" placeholder="Введите пароль" autocomplete="current-password">
+    </div>
+    <button class="btn btn-primary" style="width:100%;justify-content:center;padding:12px;" onclick="doLogin()">Войти в систему</button>
+
+    <div style="margin-top:20px;">
+      <div style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:10px;">Быстрый вход (демо)</div>
+      <div class="quick-btns">
+        <button class="quick-btn" onclick="quickLogin('ivanov','123456')">🎒 Ученик №34</button>
+        <button class="quick-btn" onclick="quickLogin('smirnova','123456')">👩‍🏫 Учитель №34</button>
+        <button class="quick-btn" onclick="quickLogin('ivanova_mom','123456')">👨‍👩‍👧 Родитель</button>
+        <button class="quick-btn" onclick="quickLogin('admin','admin123')">⚙️ Админ №34</button>
+        <button class="quick-btn" onclick="quickLogin('belov','123456')">🎒 Ученик №1</button>
+        <button class="quick-btn" onclick="quickLogin('superadmin','super123')">🌐 Суперадмин</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+const PAGES = {student:'/student.html',teacher:'/teacher.html',admin:'/admin.html',parent:'/parent.html',superadmin:'/superadmin.html'};
+async function doLogin() {
+  const login = document.getElementById('login').value.trim();
+  const password = document.getElementById('password').value.trim();
+  const alert = document.getElementById('alertMsg');
+  alert.style.display = 'none';
+  if (!login || !password) { alert.textContent = 'Введите логин и пароль'; alert.style.display = 'block'; return; }
+  try {
+    const res = await fetch('/api/auth/login', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({login, password}) });
+    const data = await res.json();
+    if (!res.ok) { alert.textContent = data.error || 'Ошибка'; alert.style.display = 'block'; return; }
+    localStorage.setItem('token', data.token);
+    window.location.href = PAGES[data.user.role] || '/';
+  } catch { alert.textContent = 'Ошибка соединения'; alert.style.display = 'block'; }
+}
+function quickLogin(l, p) {
+  document.getElementById('login').value = l;
+  document.getElementById('password').value = p;
+  doLogin();
+}
+document.addEventListener('keydown', e => { if(e.key === 'Enter') doLogin(); });
+</script>
+<script>
+// Apply saved theme immediately
+(function(){
+  var t=localStorage.getItem('theme')||'light';
+  document.documentElement.setAttribute('data-theme',t);
+  if(t==='dark'){
+    document.querySelector('.login-box') && (document.querySelector('.login-box').style.background='#161b22');
+    document.querySelector('.login-box') && (document.querySelector('.login-box').style.color='#e6edf3');
+  }
+})();
+</script></body>
+</html>

@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Суперадминистратор</title>
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div class="dashboard">
+<aside class="sidebar" id="sidebar" style="background:#1a0533;">
+  <div class="sidebar-logo">
+    <div class="logo-icon" style="background:#9333ea;">🌐</div>
+    <span class="sidebar-logo-text">Суперадмин</span>
+    <button class="toggle-btn" onclick="toggleSB()">◀</button>
+  </div>
+  <div class="sidebar-user">
+    <div class="user-name">superadmin</div>
+    <div class="user-role" style="color:#d8b4fe;">Суперадминистратор</div>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-section">
+      <div class="nav-section-title">Система</div>
+      <button class="nav-item active" data-p="dashboard" onclick="go('dashboard')"><span class="nav-icon">📊</span><span class="nav-label">Обзор системы</span></button>
+      <button class="nav-item" data-p="schools" onclick="go('schools')"><span class="nav-icon">🏫</span><span class="nav-label">Школы</span></button>
+      <button class="nav-item" data-p="admins" onclick="go('admins')"><span class="nav-icon">⚙️</span><span class="nav-label">Администраторы</span></button>
+    </div>
+  </nav>
+  <div class="sidebar-footer">
+    <button class="nav-item" onclick="logout()"><span class="nav-icon">🚪</span><span class="nav-label">Выйти</span></button>
+  </div>
+</aside>
+<main class="main-content" id="main">
+  <header class="topbar">
+    <div class="topbar-title" id="pageTitle">Обзор системы</div>
+    <div class="topbar-actions"><span style="font-size:12.5px;color:var(--text-muted);">Школьный портал v2.0</span><button class="theme-toggle" id="themeBtn" onclick="toggleTheme()" title="Сменить тему">🌙</button></div>
+  </header>
+  <div class="page-content">
+
+    <!-- DASHBOARD -->
+    <div id="page-dashboard" class="page active">
+      <div class="grid-4" id="sysStats">
+        <div class="loading"><div class="spinner"></div></div>
+      </div>
+      <div style="margin-top:24px;">
+        <div class="section-title" style="margin-bottom:16px;">🏫 Все школы</div>
+        <div id="schoolsOverview"></div>
+      </div>
+    </div>
+
+    <!-- SCHOOLS -->
+    <div id="page-schools" class="page">
+      <div class="section-header">
+        <div class="section-title">Управление школами</div>
+        <button class="btn btn-primary" onclick="openModal('schoolModal')">＋ Добавить школу</button>
+      </div>
+      <div id="schoolsList"></div>
+    </div>
+
+    <!-- ADMINS -->
+    <div id="page-admins" class="page">
+      <div class="section-header">
+        <div class="section-title">Администраторы школ</div>
+        <button class="btn btn-primary" onclick="openAdminModal()">＋ Назначить администратора</button>
+      </div>
+      <div class="card"><div class="table-container"><table>
+        <thead><tr><th>#</th><th>Логин</th><th>Школа</th><th>Действия</th></tr></thead>
+        <tbody id="adminsBody"></tbody>
+      </table></div></div>
+    </div>
+
+  </div>
+</main>
+</div>
+
+<!-- SCHOOL MODAL -->
+<div class="modal-overlay" id="schoolModal"><div class="modal">
+  <div class="modal-title" id="schoolModalTitle">🏫 Новая школа</div>
+  <input type="hidden" id="schoolId">
+  <div id="schoolAlert" class="alert alert-error"></div>
+  <div class="form-group"><label>Название *</label><input type="text" id="scName" placeholder="МБОУ СОШ №5"></div>
+  <div class="form-row">
+    <div class="form-group"><label>Номер школы</label><input type="text" id="scNumber" placeholder="5"></div>
+    <div class="form-group"><label>Город</label><input type="text" id="scCity" value="Москва"></div>
+  </div>
+  <div class="form-group"><label>Адрес</label><input type="text" id="scAddr" placeholder="ул. Ленина, 1"></div>
+  <div class="modal-footer">
+    <button class="btn btn-secondary" onclick="closeModal('schoolModal')">Отмена</button>
+    <button class="btn btn-primary" onclick="submitSchool()">Сохранить</button>
+  </div>
+</div></div>
+
+<!-- ADMIN MODAL -->
+<div class="modal-overlay" id="adminModal"><div class="modal">
+  <div class="modal-title">⚙️ Администратор школы</div>
+  <div id="adminAlert" class="alert alert-error"></div>
+  <div class="form-group"><label>Школа *</label>
+    <select id="adminSchool"></select>
+  </div>
+  <div class="form-row">
+    <div class="form-group"><label>Логин *</label><input type="text" id="adminLogin" placeholder="admin_sh5"></div>
+    <div class="form-group"><label>Пароль *</label><input type="password" id="adminPass"></div>
+  </div>
+  <div class="modal-footer">
+    <button class="btn btn-secondary" onclick="closeModal('adminModal')">Отмена</button>
+    <button class="btn btn-primary" onclick="submitAdmin()">Создать</button>
+  </div>
+</div></div>
+
+<!-- CONFIRM -->
+<div class="modal-overlay" id="confirmModal"><div class="modal" style="max-width:400px;">
+  <div class="modal-title">⚠️ Подтверждение</div>
+  <div id="confirmText" style="margin-bottom:16px;font-size:15px;"></div>
+  <div class="modal-footer">
+    <button class="btn btn-secondary" onclick="closeModal('confirmModal')">Отмена</button>
+    <button class="btn btn-danger" id="confirmBtn">Подтвердить</button>
+  </div>
+</div></div>
+
+<div class="toast-container" id="toastEl"></div>
+<script>
+const T=()=>localStorage.getItem('token');
+const API=async(u,o={})=>{const r=await fetch(u,{...o,headers:{'Authorization':'Bearer '+T(),'Content-Type':'application/json',...(o.headers||{})}});const d=await r.json();if(!r.ok)throw new Error(d.error||'Ошибка');return d;};
+let schools=[];
+function logout(){fetch('/api/auth/logout',{method:'POST'}).finally(()=>{localStorage.clear();window.location.href='/';});}
+function toggleSB(){document.getElementById('sidebar').classList.toggle('collapsed');document.getElementById('main').classList.toggle('expanded');}
+function toast(m,t='info'){const e=document.createElement('div');e.className='toast '+t;e.textContent=m;document.getElementById('toastEl').appendChild(e);setTimeout(()=>e.remove(),3500);}
+function openModal(id){document.getElementById(id).classList.add('open');}
+function closeModal(id){document.getElementById(id).classList.remove('open');}
+document.querySelectorAll('.modal-overlay').forEach(o=>o.addEventListener('click',e=>{if(e.target===o)closeModal(o.id);}));
+function confirm2(text,fn){document.getElementById('confirmText').textContent=text;document.getElementById('confirmBtn').onclick=()=>{closeModal('confirmModal');fn();};openModal('confirmModal');}
+const TITLES={dashboard:'Обзор системы',schools:'Школы',admins:'Администраторы'};
+function go(p){
+  document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.nav-item[data-p]').forEach(x=>x.classList.remove('active'));
+  document.getElementById('page-'+p).classList.add('active');
+  const b=document.querySelector(`[data-p="${p}"]`);if(b)b.classList.add('active');
+  document.getElementById('pageTitle').textContent=TITLES[p]||p;
+  if(p==='dashboard')loadDashboard();
+  if(p==='schools')loadSchools();
+  if(p==='admins')loadAdmins();
+}
+async function init(){
+  if(!T()){window.location.href='/';return;}
+  try{
+    const me=await API('/api/auth/me');
+    if(me.role!=='superadmin'){window.location.href='/';return;}
+    schools=await API('/api/superadmin/schools');
+    loadDashboard();
+  }catch(e){localStorage.clear();window.location.href='/';}
+}
+
+async function loadDashboard(){
+  try{
+    const stats=await API('/api/superadmin/stats');
+    document.getElementById('sysStats').innerHTML=`
+      <div class="card"><div class="card-body" style="display:flex;align-items:center;gap:14px;">
+        <div style="font-size:32px;">🏫</div><div><div style="font-size:28px;font-weight:800;">${stats.schools}</div><div style="color:var(--text-muted);font-size:14px;">Школ</div></div></div></div>
+      <div class="card"><div class="card-body" style="display:flex;align-items:center;gap:14px;">
+        <div style="font-size:32px;">🎒</div><div><div style="font-size:28px;font-weight:800;">${stats.students}</div><div style="color:var(--text-muted);font-size:14px;">Учеников</div></div></div></div>
+      <div class="card"><div class="card-body" style="display:flex;align-items:center;gap:14px;">
+        <div style="font-size:32px;">👩‍🏫</div><div><div style="font-size:28px;font-weight:800;">${stats.teachers}</div><div style="color:var(--text-muted);font-size:14px;">Учителей</div></div></div></div>
+      <div class="card"><div class="card-body" style="display:flex;align-items:center;gap:14px;">
+        <div style="font-size:32px;">⚙️</div><div><div style="font-size:28px;font-weight:800;">${stats.admins}</div><div style="color:var(--text-muted);font-size:14px;">Администраторов</div></div></div></div>`;
+
+    document.getElementById('schoolsOverview').innerHTML=schools.map(s=>`
+      <div class="school-card">
+        <div class="school-card-info">
+          <h3>🏫 ${s.name}</h3>
+          <p>📍 ${s.city}${s.address?', '+s.address:''}</p>
+        </div>
+        <div class="school-stats">
+          <span>🎒 ${s.students_count} уч.</span>
+          <span>👩‍🏫 ${s.teachers_count} уч.</span>
+          <span class="badge badge-gray">ID: ${s.id}</span>
+        </div>
+      </div>`).join('');
+  }catch(e){console.error(e);}
+}
+
+async function loadSchools(){
+  schools=await API('/api/superadmin/schools');
+  document.getElementById('schoolsList').innerHTML=schools.map(s=>`
+    <div class="school-card" style="flex-direction:column;align-items:stretch;gap:14px;">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+        <div>
+          <div style="font-size:18px;font-weight:800;">🏫 ${s.name}</div>
+          <div style="font-size:13px;color:var(--text-muted);margin-top:4px;">
+            📍 ${s.city}${s.address?', '+s.address:''}
+            ${s.number?` · Номер: <strong>${s.number}</strong>`:''}
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;flex-shrink:0;">
+          <button class="btn btn-secondary btn-sm" onclick="editSchool(${s.id})">✏️ Изменить</button>
+          <button class="btn btn-danger btn-sm" onclick="confirmDelSchool(${s.id},'${s.name.replace(/'/g,"\\'")}')">🗑 Удалить</button>
+        </div>
+      </div>
+      <div style="display:flex;gap:20px;padding:12px 16px;background:#f8fafc;border-radius:10px;">
+        <div style="text-align:center;"><div style="font-size:22px;font-weight:800;">${s.students_count}</div><div style="font-size:12px;color:var(--text-muted);">Учеников</div></div>
+        <div style="text-align:center;"><div style="font-size:22px;font-weight:800;">${s.teachers_count}</div><div style="font-size:12px;color:var(--text-muted);">Учителей</div></div>
+        <div style="text-align:center;"><div style="font-size:22px;font-weight:800;">ID ${s.id}</div><div style="font-size:12px;color:var(--text-muted);">Идентификатор</div></div>
+        <div style="text-align:center;"><div style="font-size:22px;font-weight:800;">${s.created_at||'—'}</div><div style="font-size:12px;color:var(--text-muted);">Дата добавления</div></div>
+      </div>
+    </div>`).join('');
+}
+
+function openSchoolModal(){
+  document.getElementById('schoolModalTitle').textContent='🏫 Новая школа';
+  document.getElementById('schoolId').value='';
+  ['scName','scNumber','scAddr'].forEach(x=>document.getElementById(x).value='');
+  document.getElementById('scCity').value='Москва';
+  document.getElementById('schoolAlert').style.display='none';
+  openModal('schoolModal');
+}
+
+async function editSchool(id){
+  const s=schools.find(x=>x.id===id);if(!s)return;
+  document.getElementById('schoolModalTitle').textContent='✏️ Редактировать школу';
+  document.getElementById('schoolId').value=id;
+  document.getElementById('scName').value=s.name;
+  document.getElementById('scNumber').value=s.number||'';
+  document.getElementById('scCity').value=s.city||'Москва';
+  document.getElementById('scAddr').value=s.address||'';
+  document.getElementById('schoolAlert').style.display='none';
+  openModal('schoolModal');
+}
+
+async function submitSchool(){
+  const id=document.getElementById('schoolId').value;
+  const body={name:document.getElementById('scName').value.trim(),number:document.getElementById('scNumber').value.trim(),address:document.getElementById('scAddr').value.trim(),city:document.getElementById('scCity').value.trim()};
+  const al=document.getElementById('schoolAlert');al.style.display='none';
+  if(!body.name){al.textContent='Укажите название';al.style.display='block';return;}
+  try{
+    if(id)await API('/api/superadmin/schools/'+id,{method:'PUT',body:JSON.stringify(body)});
+    else await API('/api/superadmin/schools',{method:'POST',body:JSON.stringify(body)});
+    toast(id?'Школа обновлена':'Школа добавлена!','success');
+    closeModal('schoolModal');schools=await API('/api/superadmin/schools');loadSchools();
+  }catch(e){al.textContent=e.message;al.style.display='block';}
+}
+
+function confirmDelSchool(id,name){
+  confirm2(`Удалить школу «${name}»? Все данные школы останутся, но школа будет удалена из списка.`,async()=>{
+    try{await API('/api/superadmin/schools/'+id,{method:'DELETE'});toast('Школа удалена','success');schools=await API('/api/superadmin/schools');loadSchools();}
+    catch(e){toast(e.message,'error');}
+  });
+}
+
+async function loadAdmins(){
+  const admins=await API('/api/superadmin/admins');
+  document.getElementById('adminsBody').innerHTML=admins.map((a,i)=>`
+    <tr>
+      <td>${i+1}</td>
+      <td><strong><code>${a.login}</code></strong></td>
+      <td>${a.school_name||`<span style="color:var(--text-muted)">Школа ID:${a.school_id}</span>`}</td>
+      <td><button class="btn btn-danger btn-xs" onclick="delAdmin(${a.id},'${a.login}')">🗑 Удалить</button></td>
+    </tr>`).join('');
+}
+
+async function openAdminModal(){
+  schools=await API('/api/superadmin/schools');
+  const sel=document.getElementById('adminSchool');
+  sel.innerHTML=schools.map(s=>`<option value="${s.id}">${s.name}</option>`).join('');
+  document.getElementById('adminLogin').value='';
+  document.getElementById('adminPass').value='';
+  document.getElementById('adminAlert').style.display='none';
+  openModal('adminModal');
+}
+
+async function submitAdmin(){
+  const body={login:document.getElementById('adminLogin').value.trim(),password:document.getElementById('adminPass').value,school_id:parseInt(document.getElementById('adminSchool').value)};
+  const al=document.getElementById('adminAlert');al.style.display='none';
+  if(!body.login||!body.password||!body.school_id){al.textContent='Заполните все поля';al.style.display='block';return;}
+  try{
+    await API('/api/superadmin/admins',{method:'POST',body:JSON.stringify(body)});
+    toast('Администратор создан!','success');closeModal('adminModal');loadAdmins();
+  }catch(e){al.textContent=e.message;al.style.display='block';}
+}
+
+function delAdmin(id,login){
+  confirm2(`Удалить администратора «${login}»?`,async()=>{
+    try{await API('/api/superadmin/admins/'+id,{method:'DELETE'});toast('Удалён','success');loadAdmins();}
+    catch(e){toast(e.message,'error');}
+  });
+}
+
+document.getElementById('schoolModal').querySelector('button.btn-primary').setAttribute('onclick','submitSchool()');
+
+function initTheme(){const t=localStorage.getItem('theme')||'light';document.documentElement.setAttribute('data-theme',t);updateThIcon(t);}
+function toggleTheme(){const c=document.documentElement.getAttribute('data-theme')||'light';const n=c==='dark'?'light':'dark';document.documentElement.setAttribute('data-theme',n);localStorage.setItem('theme',n);updateThIcon(n);}
+function updateThIcon(t){const b=document.getElementById('themeBtn');if(b)b.textContent=t==='dark'?'☀️':'🌙';}
+initTheme();
+init();
+</script>
+</body>
+</html>
