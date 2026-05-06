@@ -1,3 +1,7 @@
+const { loadEnvFile } = require('./loadEnv');
+
+loadEnvFile();
+
 const express = require('express');
 const cors = require('cors');
 const bodyParser = require('body-parser');
@@ -83,6 +87,7 @@ function createApp() {
   app.use('/api/substitutions', require('./routes/substitutions'));
   app.use('/api/substitution-rules', require('./routes/substitution-rules'));
   app.use('/api/notifications', require('./routes/notifications'));
+  app.use('/api/assistant', require('./routes/assistant'));
 
   app.use((req, res) => res.redirect('/'));
   app.use((err, req, res, next) => {
