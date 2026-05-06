@@ -23,6 +23,7 @@
       <button class="nav-item active" data-p="dashboard" onclick="go('dashboard')"><span class="nav-icon">📊</span><span class="nav-label">Обзор системы</span></button>
       <button class="nav-item" data-p="schools" onclick="go('schools')"><span class="nav-icon">🏫</span><span class="nav-label">Школы</span></button>
       <button class="nav-item" data-p="admins" onclick="go('admins')"><span class="nav-icon">⚙️</span><span class="nav-label">Администраторы</span></button>
+      <button class="nav-item" data-p="assistant" onclick="go('assistant')"><span class="nav-icon">🤖</span><span class="nav-label">Помощник</span></button>
     </div>
   </nav>
   <div class="sidebar-footer">
@@ -66,6 +67,29 @@
         <thead><tr><th>#</th><th>Логин</th><th>Школа</th><th>Действия</th></tr></thead>
         <tbody id="adminsBody"></tbody>
       </table></div></div>
+    </div>
+
+    <!-- ASSISTANT -->
+    <div id="page-assistant" class="page">
+      <div class="section-header"><div class="section-title">Помощник</div></div>
+      <div class="card">
+        <div class="card-body">
+          <div class="assistant-shell">
+            <div id="assistantError" class="alert alert-error"></div>
+            <div id="assistantHistory" class="assistant-history"></div>
+            <div class="assistant-composer">
+              <div class="form-group" style="margin:0;">
+                <label for="assistantInput">Сообщение</label>
+                <textarea id="assistantInput" rows="4" maxlength="2000" placeholder="Напишите вопрос по проекту"></textarea>
+              </div>
+              <div class="assistant-actions">
+                <div class="assistant-counter"><span id="assistantCounter">0</span>/2000</div>
+                <button class="btn btn-primary" id="assistantSendBtn" type="button">Отправить</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
 
   </div>
@@ -128,7 +152,7 @@ function openModal(id){document.getElementById(id).classList.add('open');}
 function closeModal(id){document.getElementById(id).classList.remove('open');}
 document.querySelectorAll('.modal-overlay').forEach(o=>o.addEventListener('click',e=>{if(e.target===o)closeModal(o.id);}));
 function confirm2(text,fn){document.getElementById('confirmText').textContent=text;document.getElementById('confirmBtn').onclick=()=>{closeModal('confirmModal');fn();};openModal('confirmModal');}
-const TITLES={dashboard:'Обзор системы',schools:'Школы',admins:'Администраторы'};
+const TITLES={dashboard:'Обзор системы',schools:'Школы',admins:'Администраторы',assistant:'Помощник'};
 function go(p){
   document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));
   document.querySelectorAll('.nav-item[data-p]').forEach(x=>x.classList.remove('active'));
@@ -290,5 +314,6 @@ function updateThIcon(t){const b=document.getElementById('themeBtn');if(b)b.text
 initTheme();
 init();
 </script>
+<script src="/js/assistant.js"></script>
 </body>
 </html>

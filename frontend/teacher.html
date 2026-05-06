@@ -68,6 +68,7 @@
       <button class="nav-item" data-p="journal" onclick="go('journal')"><span class="nav-icon">📒</span><span class="nav-label">Журнал оценок</span></button>
       <button class="nav-item" data-p="homework" onclick="go('homework')"><span class="nav-icon">📚</span><span class="nav-label">Задания</span></button>
       <button class="nav-item" data-p="students" onclick="go('students')"><span class="nav-icon">👥</span><span class="nav-label">Ученики</span></button>
+      <button class="nav-item" data-p="assistant" onclick="go('assistant')"><span class="nav-icon">🤖</span><span class="nav-label">Помощник</span></button>
     </div>
   </nav>
   <div class="sidebar-footer">
@@ -185,6 +186,29 @@
       </div></div>
     </div>
 
+    <!-- ASSISTANT -->
+    <div id="page-assistant" class="page">
+      <div class="section-header"><div class="section-title">Помощник</div></div>
+      <div class="card">
+        <div class="card-body">
+          <div class="assistant-shell">
+            <div id="assistantError" class="alert alert-error"></div>
+            <div id="assistantHistory" class="assistant-history"></div>
+            <div class="assistant-composer">
+              <div class="form-group" style="margin:0;">
+                <label for="assistantInput">Сообщение</label>
+                <textarea id="assistantInput" rows="4" maxlength="2000" placeholder="Напишите вопрос по проекту"></textarea>
+              </div>
+              <div class="assistant-actions">
+                <div class="assistant-counter"><span id="assistantCounter">0</span>/2000</div>
+                <button class="btn btn-primary" id="assistantSendBtn" type="button">Отправить</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- PROFILE -->
     <div id="page-profile" class="page">
       <div id="profileContent"><div class="loading"><div class="spinner"></div></div></div>
@@ -287,7 +311,7 @@ const QRANGES={
   Q4:{start:'2025-04-01',end:'2025-05-31'},
 };
 const todayKey=DAYS[new Date().getDay()];
-const TITLES={dashboard:'Главная',journal:'Журнал оценок',schedule:'Расписание',homework:'Домашние задания',students:'Ученики',profile:'Профиль'};
+const TITLES={dashboard:'Главная',journal:'Журнал оценок',schedule:'Расписание',homework:'Домашние задания',students:'Ученики',assistant:'Помощник',profile:'Профиль'};
 
 function logout(){fetch('/api/auth/logout',{method:'POST'}).finally(()=>{localStorage.clear();window.location.href='/';});}
 function toggleSB(){const s=document.getElementById('sidebar');const m=document.getElementById('main');s.classList.toggle('collapsed');m.classList.toggle('expanded');}
@@ -784,5 +808,6 @@ async function saveProfile(){
 
 init();
 </script>
+<script src="/js/assistant.js"></script>
 </body>
 </html>

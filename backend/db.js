@@ -326,6 +326,24 @@ function createTables() {
     FOREIGN KEY(school_id) REFERENCES schools(id)
   );`);
 
+  db.exec(`CREATE TABLE IF NOT EXISTS assistant_chats (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    title TEXT DEFAULT 'Новый чат',
+    created_at TEXT DEFAULT (datetime('now')),
+    updated_at TEXT DEFAULT (datetime('now')),
+    FOREIGN KEY(user_id) REFERENCES users(id)
+  );`);
+
+  db.exec(`CREATE TABLE IF NOT EXISTS assistant_messages (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    chat_id INTEGER NOT NULL,
+    role TEXT NOT NULL CHECK(role IN ('user','assistant')),
+    content TEXT NOT NULL,
+    created_at TEXT DEFAULT (datetime('now')),
+    FOREIGN KEY(chat_id) REFERENCES assistant_chats(id) ON DELETE CASCADE
+  );`);
+
   ensureColumn('substitutions', 'class_name', "TEXT NOT NULL DEFAULT ''");
   ensureColumn('substitutions', 'subject', "TEXT NOT NULL DEFAULT ''");
   ensureColumn('substitutions', 'candidate_options_json', "TEXT DEFAULT '[]'");
@@ -351,6 +369,8 @@ function createIndexes() {
   db.exec(`CREATE UNIQUE INDEX IF NOT EXISTS idx_substitutions_unique_approved_teacher_slot ON substitutions(substitute_teacher_id, date, lesson_number) WHERE status='approved' AND substitute_teacher_id IS NOT NULL;`);
   db.exec(`CREATE UNIQUE INDEX IF NOT EXISTS idx_substitutions_unique_approved_room_slot ON substitutions(room_id, date, lesson_number) WHERE status='approved' AND room_id IS NOT NULL;`);
   db.exec(`CREATE INDEX IF NOT EXISTS idx_notifications_user_created ON notifications(user_id, created_at DESC);`);
+  db.exec(`CREATE INDEX IF NOT EXISTS idx_assistant_chats_user_updated ON assistant_chats(user_id, updated_at DESC, id DESC);`);
+  db.exec(`CREATE INDEX IF NOT EXISTS idx_assistant_messages_chat_created ON assistant_messages(chat_id, created_at ASC, id ASC);`);
 }
 
 function seedBaseData() {

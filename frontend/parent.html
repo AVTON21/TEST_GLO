@@ -48,6 +48,7 @@
       <button class="nav-item" data-p="schedule" onclick="go('schedule')"><span class="nav-icon">📅</span><span class="nav-label">Расписание</span></button>
       <button class="nav-item" data-p="homework" onclick="go('homework')"><span class="nav-icon">📚</span><span class="nav-label">Задания</span></button>
       <button class="nav-item" data-p="calendar" onclick="go('calendar')"><span class="nav-icon">🗓️</span><span class="nav-label">Календарь</span></button>
+      <button class="nav-item" data-p="assistant" onclick="go('assistant')"><span class="nav-icon">🤖</span><span class="nav-label">Помощник</span></button>
     </div>
   </nav>
   <div class="sidebar-footer">
@@ -121,6 +122,29 @@
       <div id="calContent"><div class="loading"><div class="spinner"></div></div></div>
     </div>
 
+    <!-- ASSISTANT -->
+    <div id="page-assistant" class="page">
+      <div class="section-header"><div class="section-title">Помощник</div></div>
+      <div class="card">
+        <div class="card-body">
+          <div class="assistant-shell">
+            <div id="assistantError" class="alert alert-error"></div>
+            <div id="assistantHistory" class="assistant-history"></div>
+            <div class="assistant-composer">
+              <div class="form-group" style="margin:0;">
+                <label for="assistantInput">Сообщение</label>
+                <textarea id="assistantInput" rows="4" maxlength="2000" placeholder="Напишите вопрос по проекту"></textarea>
+              </div>
+              <div class="assistant-actions">
+                <div class="assistant-counter"><span id="assistantCounter">0</span>/2000</div>
+                <button class="btn btn-primary" id="assistantSendBtn" type="button">Отправить</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- PROFILE -->
     <div id="page-profile" class="page">
       <div id="profileContent"><div class="loading"><div class="spinner"></div></div></div>
@@ -147,7 +171,7 @@ const DAYS=['sunday','monday','tuesday','wednesday','thursday','friday','saturda
 const DNAMES={monday:'Понедельник',tuesday:'Вторник',wednesday:'Среда',thursday:'Четверг',friday:'Пятница',saturday:'Суббота',sunday:'Воскресенье'};
 const todayKey=DAYS[new Date().getDay()];
 const QRANGES={Q1:{s:'2024-09-01',e:'2024-10-31'},Q2:{s:'2024-11-01',e:'2024-12-31'},Q3:{s:'2025-01-09',e:'2025-03-23'},Q4:{s:'2025-04-01',e:'2025-05-31'}};
-const TITLES={dashboard:'Главная',grades:'Оценки',finals:'Итоговые оценки',schedule:'Расписание',homework:'Задания',calendar:'Календарь',profile:'Профиль'};
+const TITLES={dashboard:'Главная',grades:'Оценки',finals:'Итоговые оценки',schedule:'Расписание',homework:'Задания',calendar:'Календарь',assistant:'Помощник',profile:'Профиль'};
 
 function logout(){fetch('/api/auth/logout',{method:'POST'}).finally(()=>{localStorage.clear();window.location.href='/';});}
 function toggleSB(){document.getElementById('sidebar').classList.toggle('collapsed');document.getElementById('main').classList.toggle('expanded');}
@@ -430,5 +454,6 @@ async function saveProfile(){
 
 init();
 </script>
+<script src="/js/assistant.js"></script>
 </body>
 </html>

@@ -97,6 +97,7 @@
     </div>
     <div class="nav-section">
       <div class="nav-section-title">Настройки</div>
+      <button class="nav-item" data-p="assistant" onclick="go('assistant')"><span class="nav-icon">🤖</span><span class="nav-label">Помощник</span></button>
       <button class="nav-item" data-p="settings" onclick="go('settings')"><span class="nav-icon">⚙️</span><span class="nav-label">Настройки школы</span></button>
     </div>
   </nav>
@@ -342,6 +343,29 @@
       </div>
     </div>
 
+    <!-- ASSISTANT -->
+    <div id="page-assistant" class="page">
+      <div class="section-header"><div class="section-title">Помощник</div></div>
+      <div class="card">
+        <div class="card-body">
+          <div class="assistant-shell">
+            <div id="assistantError" class="alert alert-error"></div>
+            <div id="assistantHistory" class="assistant-history"></div>
+            <div class="assistant-composer">
+              <div class="form-group" style="margin:0;">
+                <label for="assistantInput">Сообщение</label>
+                <textarea id="assistantInput" rows="4" maxlength="2000" placeholder="Напишите вопрос по проекту"></textarea>
+              </div>
+              <div class="assistant-actions">
+                <div class="assistant-counter"><span id="assistantCounter">0</span>/2000</div>
+                <button class="btn btn-primary" id="assistantSendBtn" type="button">Отправить</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
   </div>
 </main>
 </div>
@@ -568,7 +592,7 @@ let activeCell=null,activeSid=null,activeDate=null,aJournalData=null,aJournalDat
 let substitutionState={date:new Date().toISOString().split('T')[0],absences:[],suggestions:[],selectedAbsenceId:null,rulesLoaded:false,rules:null};
 const DNAMES={monday:'Пн',tuesday:'Вт',wednesday:'Ср',thursday:'Чт',friday:'Пт',saturday:'Сб',sunday:'Вс'};
 const DNAMES_FULL={monday:'Понедельник',tuesday:'Вторник',wednesday:'Среда',thursday:'Четверг',friday:'Пятница',saturday:'Суббота'};
-const TITLES={dashboard:'Обзор',classes:'Классы',students:'Ученики',teachers:'Учителя',parents:'Родители',journal:'Журнал оценок',schedule:'Расписание',substitutions:'Замены',settings:'Настройки'};
+const TITLES={dashboard:'Обзор',classes:'Классы',students:'Ученики',teachers:'Учителя',parents:'Родители',journal:'Журнал оценок',schedule:'Расписание',substitutions:'Замены',assistant:'Помощник',settings:'Настройки'};
 function logout(){fetch('/api/auth/logout',{method:'POST'}).finally(()=>{localStorage.clear();window.location.href='/';});}
 function toggleSB(){document.getElementById('sidebar').classList.toggle('collapsed');document.getElementById('main').classList.toggle('expanded');}
 function toast(m,t='info'){const e=document.createElement('div');e.className='toast '+t;e.textContent=m;document.getElementById('toastEl').appendChild(e);setTimeout(()=>e.remove(),3000);}
@@ -1417,5 +1441,6 @@ function updateThIcon(t){const b=document.getElementById('themeBtn');if(b)b.text
 initTheme();
 init();
 </script>
+<script src="/js/assistant.js"></script>
 </body>
 </html>
